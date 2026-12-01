@@ -1,0 +1,14 @@
+__pycache__/
+*.pyc
+*.pt
+*.pth
+*.npy
+*.npz
+*.bin
+*.log
+.env
+_pat*.txt
+_host*.txt
+*.mp4
+*.zip
+.DS_Store
