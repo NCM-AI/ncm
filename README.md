@@ -1,6 +1,6 @@
-# NCM — Parallel Coarse-to-Fine Generative Modeling
+# NCM — Non-autoregressive Coarse-to-fine Modeling
 
-**NCM generates high-resolution content in a fixed, small number of *parallel* steps instead of
+**NCM** (*Non-autoregressive Coarse-to-fine Modeling*) generates high-resolution content in a fixed, small number of *parallel* steps instead of
 one autoregressive step per token.** A coarse representation is produced first, then each finer
 scale is predicted **all at once** (one forward pass per scale), conditioned on the coarser
 scales. For a 7-level multiscale image code this is **7 forward passes total** instead of
