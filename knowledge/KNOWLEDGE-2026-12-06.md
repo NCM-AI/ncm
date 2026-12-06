@@ -7,7 +7,7 @@
 
 1. **Upscale de LR via VQ é PIOR que bicubic** — medido. O **codec VQ smootha** (HF 10–50× menor) e o **TX piora** (PSNR 20,9–23,4 vs guide 23,2–26,3).
 2. O resultado "bom" do experimento A era **completion a partir do grosso REAL** (não upscale de LR).
-3. **Text conditioning** (CLS ou prefix tokens) **não adere** em 6–8k steps: CLIP ~0,19–0,23 (real ~0,28–0,33); é **0,14–0,19 época** → subtreinado.
+3. **Text conditioning** (CLS ou prefix tokens) **não adere** em 6–8k steps: CLIP ~0,19–0,23 (real ~0,28–0,33); é **0,14–0,19 época** → subtreinado. Com **30k (~0,72 época) sobe para 0,233** — tendência de alta, mas devagar (precisa 2–4 épocas).
 4. O que é **forte e medido**: custo/velocidade/iteração — 7 passes, treino 6k=36 min, dataset 170k=2 h, **$0**.
 5. **ZeroGPU**: compute 30–760 ms; **wall 1,5–3 s é overhead** (packing + fila); cota grátis ~3 min/dia.
 6. **Codec**: quantização custa só 0,24 dB; K maior dá +0,3 dB; o teto (~23 dB) é o **latente/decoder**.
@@ -40,6 +40,7 @@ Dados: **170k captions** do CC12M (filtro de paisagem) → **embedding CLIP pool
 | texto no **CLS** | 1k / 2k / 6k | 0,210 / 0,229 / **0,220** |
 | **prefix tokens** (T=8, pooled repetido + pos) | 1,1k / 6k | 0,193 / **0,191** (pior) |
 | CLS retomado (`text2`) | 8k | **0,224** |
+| **CLS retomado (`text2`)** | **30k (~0,72 época)** | **0,233** (desert canyon 0,267) |
 | referência (foto real vs prompt) | — | ~0,28–0,33 |
 
 - **Nenhum aderiu** de verdade. O prefixo foi **pior** que o CLS.
