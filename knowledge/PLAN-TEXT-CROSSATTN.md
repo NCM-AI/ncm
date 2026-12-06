@@ -21,13 +21,55 @@
 
 - Base: `infer_opt.TX` (d1024/L16/NH16) + o **prefix-LM self-attn** rápido
   (`par_train_fast.encode_prefix_lm`).
-- **Novo por camada:** após o self-attn e antes do FFN, uma **cross-attention**:
-  `q` = tokens do modelo; `k,v` = **16 tokens de texto** projetados (`Linear(512→d)`)
-  + `text_pos` (16,d) aprendido. Usar `F.scaled_dot_product_attention(q,k,v)`.
-- Escala 0 (CLS): o CLS também passa pela cross-attn (o texto condiciona o global).
-- Pesos: warm do **`hirespar_512_landpure.pt`** (o backbone); a cross-attn/text_proj
-  são novos. Não usar o text2 (CLS) como warm do backbone? Pode usar o base landpure.
-- O decoder: o **perceptual** (`vq/hiresvq_512_perc.pt`) para o look.
+- **Novo por camada:** após o self-attn, uma **cross-attention** com os 16 tokens do texto.
+- Pesos: warm do **`hirespar_512_landpure.pt`** (backbone); cross-attn/text_proj novos.
+- Decoder: o **perceptual** (`vq/hiresvq_512_perc.pt`).
+
+### Esboço de implementação (copiar/adaptar)
+
+```python
+class XAttn(nn.Module):
+    def __init__(self, d, nh):
+        super().__init__()
+        self.norm = nn.LayerNorm(d)
+        self.ca = nn.MultiheadAttention(d, nh, batch_first=True, dropout=0.0)
+    def forward(self, x, kv):                       # x:(B,L,d) kv:(B,16,d)
+        return x + self.ca(self.norm(x), kv, kv, need_weights=False)[0]
+
+class TextCond(nn.Module):
+    def __init__(self, d, nh, nl, nt=16):
+        super().__init__()
+        self.proj = nn.Linear(512, d)
+        self.pos = nn.Parameter(torch.zeros(nt, d))
+        self.xa = nn.ModuleList([XAttn(d, nh) for _ in range(nl)])
+    def kv(self, tok):                              # tok:(B,16,512) fp16
+        return self.proj(tok.float()) + self.pos
+
+def encode_prefix_xattn(net, x, P, kv, xa):
+    # igual a par_train_fast.encode_prefix_lm, + a cross-attn apos o self-attn
+    B, L, d = x.shape
+    layers = net.blocks.layers
+    nh = layers[0].self_attn.num_heads; hd = d // nh
+    bf16 = x.dtype in (torch.bfloat16, torch.float16)
+    for i, layer in enumerate(layers):
+        n = _ln(layer.norm1, x, bf16)
+        qkv = F.linear(n, layer.self_attn.in_proj_weight, layer.self_attn.in_proj_bias)
+        q, k, v = qkv.chunk(3, -1)
+        q = q.view(B, L, nh, hd).transpose(1, 2); k = k.view(B, L, nh, hd).transpose(1, 2)
+        v = v.view(B, L, nh, hd).transpose(1, 2)
+        y = _sdpa(q, k, v, P)                       # prefix-LM, sem mascara
+        x = x + layer.self_attn.out_proj(y.transpose(1, 2).reshape(B, L, d))
+        x = xa[i](x, kv)                            # <-- texto
+        h = layer.linear2(layer.activation(layer.linear1(_ln(layer.norm2, x, bf16))))
+        x = x + h
+    return x
+```
+
+- Escala 0: `x = cls (B,1,d)` → `encode_prefix_xattn(net, cls, 1, kv, xa)` → head.
+- Escalas 1..6: prefixo = `[cls] + codes(<si)` (pos/lev como no `ParGen`); a query
+  upsampled; `P` = tamanho do prefixo; mesma função.
+- Treino: `logits`/`loss` do `exp4_text.py` trocando `encode_prefix_lm` por
+  `encode_prefix_xattn` e passando `kv`/`xa`.
 
 ## 3. Treino (a implementar)
 
