@@ -90,6 +90,24 @@ def encode_prefix_xattn(net, x, P, kv, xa):
 - **CLIP ≥ 0,26** nos 6 prompts **e** as imagens seguirem o prompt no olho.
 - Se não: **escala** (400M / 1M imagens / TPU) — o condicionamento simples não basta.
 
+## 5.1 Alternativa RÁPIDA: D16 (1365 tokens, 4× menos) — testa o texto em ~1 h
+- O passo é **compute-bound** (~2,4 step/s em 5461 tokens; GPU 100%, VRAM 29%). VRAM não é o limite.
+- **D16 (down=16)**: 6 escalas (1..32) = **1365 tokens** (4× menos) → passo ~3–4× mais rápido.
+- Dados: **fatiar os primeiros 1365** dos códigos **puros** (já emb-pooled) — sem novo build.
+- Qualidade: reconstrução do latent 32×32 ~**20,9–24,4 dB** (mais suave que D8 22,7); o decoder
+  recebe o 32×32 **upsampleado 2×** para 64×64.
+- Uso: testar a **aderência do texto** rápido; se funcionar, repetir no D8 (qualidade).
+- Implementação: `--latent d16 --slice-codes` (cf 6 escalas/lsum 1365) + decoder upsample 2×.
+
+## 5.2 RESULTADO v4 (06/12): CLASSE DE CENA — MELHOROU
+- **Rótulos limpos**: `argmax(caption embedding × 7 prompts de cena)` → `ncm-codes-land-text/`
+  `class.npy` (170k uint8), `class_pooled.npy` (7×512), `class_tokens.npy` (7×16×512).
+- Trainer **`exp/exp7_class.py`** (warm text2, compile, **3,12 step/s**); ckpt
+  **`hirespar_512_class.pt`**; sampler **`exp/exp7_sample.py`**.
+- **CLIP @1k = 0,239** (caption CLS 0,233 @30k; cross-attn 0,222) → **o gargalo era o DADO**.
+- Por classe: lake **0,271** · desert 0,241 · beach 0,240 · mountain 0,228 · forest 0,226 · field 0,223.
+- Demo: **seletor de 7 cenas** (paisagem/montanha/praia/floresta/lago/deserto/campo).
+
 ## 6. Caminhos/estado
 
 - Sandbox atual: URL no `STATE.md` (local) e o **token no `STATE.md`/AGENTS** (não publicar).
