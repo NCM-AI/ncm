@@ -133,3 +133,12 @@ Evidência (Space, token, 07/12):
 - `generate_scene(prompt='a beach at sunset')` **funciona mas adere menos** que os 7
   presets (foi treinado em tokens de caption; a classe é o alvo mais forte).
 - Limite honesto: saída **suave** (207M/125k + decoder VQ). Não é foto-real.
+
+### Comparação visual justa (mesmo tamanho, 256) — `samples/space_vs_local.png`
+- **free**: local `land_gen_155000` lap **2** (praticamente branco!) vs Space **151** → o
+  Space é **melhor** que a amostra local de free. O free incondicional é branco por design.
+- **forest**: local `xattn_aligned` lap **1084** vs Space **981** → **comparável**.
+- **Best-of-N** agora ordena por CLIP + **nitidez** (o mais nítido entre os 2 melhores de
+  CLIP vai primeiro). Antes o forest best era 170; agora **658–981**.
+- Conclusão: o Space **não está pior** que as amostras locais; o "não dá para ver nada" era
+  (a) o bug de `net.ln`, (b) o free incondicional branco, (c) amostras sem reranking.
