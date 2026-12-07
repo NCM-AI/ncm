@@ -108,3 +108,28 @@ HF_TOKEN=... python -u exp/exp23_eval_xattn.py --ckpt <local.pt> --ngen 40
 - **Texto livre**: os shards alinhados já guardam os **16 tokens de caption** — treinar
   cross-attn em caption (não só 7 classes) é o upgrade natural.
 - **Escala**: 400M / 1M imagens / TPU (grants) para subir de 0,464 → ~0,496+ e diversidade.
+
+## 11. Correções do Space (deploy de 07/12) — com evidência
+O primeiro deploy quebrou os dois tabs. Causas e fixes:
+1. **`net.ln` invertido**: o base/upscale/cls treina com `net.ln(h)` antes do head
+   (`par_train_fast`, `exp7_*`); o **xattn NÃO** (`exp6_*`). O app fazia o contrário:
+   free/upscale **sem** ln, scenes **com** ln → imagens ruins. Fix: ln no free/upscale/cls;
+   **sem** ln no xattn.
+2. **ZeroGPU**: `_ensure_xattn` tocava CUDA **fora** do `@spaces.GPU` (wrapper) →
+   "Low-level CUDA init ... emulation mode did not intercept". Fix: carregar em **CPU** no
+   wrapper e mover para GPU dentro do `@_gpu`.
+3. **bf16 vs fp32**: a atenção 5461² em fp32 é pesada, mas o eval de 0,464 foi em **fp32**;
+   voltamos a fp32 (bs1 cabe no ZeroGPU).
+4. **Decoder**: o `strong` (GAN) é **mais suave** (Laplaciano 8–12) que o `perc`
+   (74–200) → manter `perc`. (Medido no Space.)
+5. **Free generation**: o base incondicional é suave; agora usa o **xattn com "landscape"**.
+6. **Best-of-N**: gera 4 e **reordena por CLIP** → a 1ª imagem é a mais aderente.
+7. **Scenes**: ganhou **prompt de texto livre** (não só dropdown) + presets.
+
+Evidência (Space, token, 07/12):
+- `generate_scene('forest','',0.7,4)` → 1ª imagem argmax **forest** (0,28); demais lake.
+- `generate(0.7,4)` → 1ª argmax **landscape** (0,24).
+- compute ~0,1–1,8 s; Tab "Scenes (text)" com prompt; config confirmou.
+- `generate_scene(prompt='a beach at sunset')` **funciona mas adere menos** que os 7
+  presets (foi treinado em tokens de caption; a classe é o alvo mais forte).
+- Limite honesto: saída **suave** (207M/125k + decoder VQ). Não é foto-real.
