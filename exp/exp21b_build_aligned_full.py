@@ -1,5 +1,5 @@
-"""BUILD ALINHADO v2 — otimizado (prefetch de tar + decode em threads + commit em lote).
-Resumível: manifest no HF (`aligned/manifest_full.json`, next_tar/done/n).
+﻿"""BUILD ALINHADO v2 â€” otimizado (prefetch de tar + decode em threads + commit em lote).
+ResumÃ­vel: manifest no HF (`aligned/manifest_full.json`, next_tar/done/n).
 Cada commit grava CODES+LABELS+TEXT+TOKENS de um lote de tars, na MESMA ordem (alinhado).
 """
 import argparse
@@ -99,9 +99,19 @@ def to_scales(idx, emb, embn):
 
 
 def main():
+    global SRC, MAN, THR
     ap = argparse.ArgumentParser()
     ap.add_argument("--target", type=int, default=170000)
+    ap.add_argument("--src", default=SRC)
+    ap.add_argument("--start", type=int, default=0)
+    ap.add_argument("--end", type=int, default=0)
+    ap.add_argument("--prefix", default="aligned2m/p0")
+    ap.add_argument("--subdir", default="")
+    ap.add_argument("--thr", type=float, default=THR)
     a = ap.parse_args()
+    SRC = a.src
+    MAN = a.prefix + "/manifest.json"
+    THR = a.thr
 
     api = HfApi(token=TOK)
     api.create_repo(TEXT, repo_type="dataset", exist_ok=True)
@@ -112,7 +122,7 @@ def main():
     print("manifest", man["next_tar"], man["n"], flush=True)
 
     tars = sorted(x["path"] for x in requests.get(
-        "https://huggingface.co/api/datasets/%s/tree/main" % SRC,
+        "https://huggingface.co/api/datasets/%s/tree/main/%s" % (SRC, a.subdir),
         headers={"Authorization": "Bearer " + TOK}, timeout=60).json()
         if x["path"].endswith(".tar"))
 
@@ -132,12 +142,13 @@ def main():
         pf = F.normalize(m.text_projection(m.text_model(**cp).pooler_output), dim=-1)
 
     dl = ThreadPoolExecutor(PREFETCH)
-    dcp = ThreadPoolExecutor(16)
+    dcp = ThreadPoolExecutor(32)
     t0 = time.time()
     n = man["n"]
-    start = man["next_tar"]
+    start = max(man["next_tar"], a.start)
+    end = a.end if a.end > 0 else len(tars)
     futs = {ti: dl.submit(hf_hub_download, SRC, tars[ti], repo_type="dataset", token=TOK)
-            for ti in range(start, min(start + PREFETCH, len(tars)))}
+            for ti in range(start, min(start + PREFETCH, end))}
     pending, pending_tars, last_ti = [], 0, start - 1
 
     def commit():
@@ -148,7 +159,7 @@ def main():
         labs = np.concatenate([x[1] for x in pending], 0)
         txts = np.concatenate([x[2] for x in pending], 0)
         toks = np.concatenate([x[3] for x in pending], 0)
-        part = "aligned/part_%05d" % len(man["done"])
+        part = a.prefix + "/part_%05d" % len(man["done"])
         np.save("/tmp/ac.npy", codes)
         np.save("/tmp/al.npy", labs)
         np.save("/tmp/at.npy", txts)
@@ -174,11 +185,11 @@ def main():
                 time.sleep(min(120, 10 * (attempt + 1)))
         pending, pending_tars = [], 0
 
-    for ti in range(start, len(tars)):
+    for ti in range(start, end):
         if n >= a.target:
             break
         pth = futs[ti].result()
-        if ti + PREFETCH < len(tars):
+        if ti + PREFETCH < end:
             futs[ti + PREFETCH] = dl.submit(hf_hub_download, SRC, tars[ti + PREFETCH],
                                             repo_type="dataset", token=TOK)
         cands = []
@@ -195,7 +206,8 @@ def main():
                     cap, w, h = "", 0, 0
                     try:
                         d = json.loads(tar.extractfile(mem).read())
-                        cap = d.get("caption", "") or ""
+                        cap = (d.get("caption") or d.get("prompt") or d.get("text")
+                               or d.get("description") or "")
                         w = int(d.get("width") or 0)
                         h = int(d.get("height") or 0)
                     except Exception:
@@ -203,8 +215,16 @@ def main():
                     if ok_caption(cap, w, h):
                         cands.append((pend, cap))
                     pend = None
+                elif low.endswith(".txt") and pend is not None:
+                    try:
+                        cap = tar.extractfile(mem).read().decode("utf-8", "ignore").strip()
+                    except Exception:
+                        cap = ""
+                    if ok_caption(cap, 0, 0):
+                        cands.append((pend, cap))
+                    pend = None
         imgs, caps = [], []
-        for i0 in range(0, len(cands), 96):
+        for i0 in range(0, len(cands), 256):
             arr = [x for x in dcp.map(dec_one, cands[i0:i0 + 96]) if x is not None]
             if not arr:
                 continue
@@ -247,3 +267,4 @@ def main():
 
 if __name__ == "__main__":
     main()
+

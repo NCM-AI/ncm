@@ -61,6 +61,9 @@ AMD pod reproduction: `docs/AMD-USAGE.md` (cookies/`amd_session`, `amd_launch.py
 
 ## Style
 
+See **`docs/CODE-INDEX.md`** for a description of every working script (what it does, how to run,
+status) — refreshed so the next session doesn't re-derive it.
+
 Parallel prefix-LM over a VQ code hierarchy: each scale is generated in one forward
 (1×1 → 2×2 → … → G×G), no causal mask over fine tokens, no second model. Conditioning is
 cross-attention over 16 CLIP text tokens. Everything is checkpoint/resume friendly.

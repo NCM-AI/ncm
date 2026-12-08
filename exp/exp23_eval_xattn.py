@@ -116,7 +116,8 @@ def main():
     d.text((3, 2), "xattn aligned step %s mean %.3f" % (step, mean), fill=(200, 0, 0))
     out = "/marimo/xattn_eval.png"
     g.save(out)
-    HfApi(token=TOK).upload_file(path_or_fileobj=out, path_in_repo="samples/xattn_aligned.png",
+    tag = os.path.splitext(os.path.basename(a.ckpt))[0]     # nao sobrescrever outro ckpt
+    HfApi(token=TOK).upload_file(path_or_fileobj=out, path_in_repo="samples/%s.png" % tag,
                                  repo_id=PURE, repo_type="dataset")
     print("SAVED", out, flush=True)
 
