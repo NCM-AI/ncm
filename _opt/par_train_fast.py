@@ -301,7 +301,7 @@ class ParTrainer:
         self.opt = ou.make_adamw(self.params(), lr, weight_decay, fused=self.cfg.fused)
         self.amp = ou.AMP(self.cfg.amp, device)
         self._kctx = _kernel_ctx(self.cfg.sdpa_backend)
-        self._gen = torch.Generator(device=device if device != "cpu" else "cpu")
+        self._gen = torch.Generator(device="cpu")   # indexamos seq_all na CPU (1 byte/codigo)
         self._gen.manual_seed(seed)
         self._fixed = None
         self._loss_fn = self.fast.loss
@@ -310,7 +310,7 @@ class ParTrainer:
             try:
                 self._loss_fn = torch.compile(self.fast.loss, mode=self.cfg.compile_mode,
                                               dynamic=False, fullgraph=False)
-                self._loss_fn(self.seq_all[:self.bs])          # dispara o inductor
+                self._loss_fn(self.seq_all[:self.bs].to(device).long())   # dispara o inductor
             except Exception as e:                              # pragma: no cover
                 self.compile_error = str(e)[:200]
                 print("[par_train_fast] torch.compile indisponivel (%s) -> eager"
@@ -326,7 +326,7 @@ class ParTrainer:
             seq = self.seq_all[self._fixed]
         else:
             i = torch.randint(0, self.seq_all.shape[0], (self.bs,),
-                              device=self.device, generator=self._gen)
+                              device="cpu", generator=self._gen)
             seq = self.seq_all[i]
         if seq.dtype != torch.int64:                     # uint8 -> int64 (1 byte/código)
             seq = seq.long()
@@ -437,7 +437,7 @@ def load_codes_file(path, lsum=None, device="cpu"):
     """
     if path.endswith(".npy"):
         import numpy as np
-        a = np.load(path, mmap_mode="r")
+        a = np.load(path)
         t = torch.from_numpy(np.asarray(a))
     else:
         t = torch.load(path, map_location="cpu")
@@ -558,7 +558,7 @@ def cmd_train(a):
 
     cfg = _cfg_from_args(a)
     tr = ParTrainer(net, cf, seq_all, device, cfg, lr=a.lr, bs=a.bs,
-                    log_every=max(1, a.steps // 10))
+                    log_every=500)
     print("  cfg %s" % json.dumps(cfg.as_dict()), flush=True)
 
     def on_save(step):
@@ -656,3 +656,13 @@ def main(argv=None):
 
 if __name__ == "__main__":
     main()
+
+def _ln(norm, x, bf16):
+    if not bf16 or x.dtype not in (torch.bfloat16, torch.float16):
+        return norm(x)
+    w = norm.weight
+    b = norm.bias
+    w = w.to(x.dtype) if w is not None else None
+    b = b.to(x.dtype) if b is not None else None
+    with torch.autocast(device_type=x.device.type, enabled=False):
+        return F.layer_norm(x, norm.normalized_shape, w, b, norm.eps)
