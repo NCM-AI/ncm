@@ -1,0 +1,39 @@
+[
+  {
+    "piece": "ncm_scale32 (full mask, L=1366)",
+    "device": "Samsung Galaxy S24",
+    "compile_job": "jp3yx21zg",
+    "compile_url": "https://workbench.aihub.qualcomm.com/jobs/jp3yx21zg/",
+    "inference_job": "jp8l6v8xg",
+    "inference_url": "https://workbench.aihub.qualcomm.com/jobs/jp8l6v8xg/",
+    "error": "Failed to profile the model because memory usage exceeded device limits.",
+    "note": "Resolved by chunked query attention export (ncm_scale32_chunked, q_block=512) which succeeded."
+  },
+  {
+    "piece": "ncm_scale64 (full mask, L=5462, ONNX 818,565,136 bytes)",
+    "device": "Samsung Galaxy S24",
+    "compile_job": "j5wj8jx3g",
+    "compile_url": "https://workbench.aihub.qualcomm.com/jobs/j5wj8jx3g/",
+    "inference_job": "jgdj8jlkg",
+    "inference_url": "https://workbench.aihub.qualcomm.com/jobs/jgdj8jlkg/",
+    "error": "Failed to profile the model because memory usage exceeded device limits."
+  },
+  {
+    "piece": "ncm_scale64 chunked (q_block=512)",
+    "device": "Samsung Galaxy S24",
+    "compile_job": "jpvjexrmp",
+    "compile_url": "https://workbench.aihub.qualcomm.com/jobs/jpvjexrmp/",
+    "inference_job": "jprzoj995",
+    "inference_url": "https://workbench.aihub.qualcomm.com/jobs/jprzoj995/",
+    "error": "Failed to fully run the model, failed after compiling."
+  },
+  {
+    "piece": "ncm_scale64 chunked (q_block=1024)",
+    "device": "Samsung Galaxy S24",
+    "compile_job": "jp8l4y1xg",
+    "compile_url": "https://workbench.aihub.qualcomm.com/jobs/jp8l4y1xg/",
+    "inference_job": "j56kd4w0g",
+    "inference_url": "https://workbench.aihub.qualcomm.com/jobs/j56kd4w0g/",
+    "error": "Failed to profile the model because memory usage exceeded device limits."
+  }
+]

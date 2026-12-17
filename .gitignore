@@ -3,8 +3,10 @@ __pycache__/
 *.pt
 *.pth
 *.npy
+!npu/demo_codes_sample.npy
 *.npz
 *.bin
+*.dlc
 *.log
 .env
 _pat*.txt
@@ -12,3 +14,9 @@ _host*.txt
 *.mp4
 *.zip
 .DS_Store
+# large NPU generated artifacts / downloaded weights
+npu/weights/
+npu/models/
+npu/results/compiled/
+npu/results/logs/
+npu/results/*_outputs.npz

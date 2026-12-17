@@ -1,0 +1,2028 @@
+{
+  "execution_summary": {
+    "estimated_inference_time": 1100,
+    "estimated_inference_peak_memory": 189595648,
+    "first_load_time": 1556322,
+    "first_load_peak_memory": 481759232,
+    "warm_load_time": 197736,
+    "warm_load_peak_memory": 194998272,
+    "compile_time": 0,
+    "compile_peak_memory": 0,
+    "compile_memory_increase_range": [
+      0,
+      0
+    ],
+    "compile_memory_peak_range": [
+      0,
+      0
+    ],
+    "first_load_memory_increase_range": [
+      309109648,
+      316414368
+    ],
+    "first_load_memory_peak_range": [
+      387301376,
+      394606096
+    ],
+    "warm_load_memory_increase_range": [
+      0,
+      23132464
+    ],
+    "warm_load_memory_peak_range": [
+      21946368,
+      148255408
+    ],
+    "inference_memory_increase_range": [
+      0,
+      0
+    ],
+    "inference_memory_peak_range": [
+      12288,
+      124640720
+    ],
+    "all_compile_times": [],
+    "all_first_load_times": [
+      1556322
+    ],
+    "all_warm_load_times": [
+      197736
+    ],
+    "all_inference_times": [
+      1671,
+      1130,
+      1118,
+      1108,
+      1123,
+      1117,
+      1114,
+      1112,
+      1102,
+      1110,
+      1108,
+      1317,
+      1121,
+      1117,
+      1106,
+      1100,
+      1103,
+      1210,
+      1106,
+      1106
+    ]
+  },
+  "execution_detail": [
+    {
+      "name": "Input",
+      "type": "Input",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 3874
+    },
+    {
+      "name": "tok_reshapeReshape",
+      "type": "tok",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "/proj/MatMul",
+      "type": "/proj/MatMul",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 58556
+    },
+    {
+      "name": "/proj/MatMul_output_0Reshape",
+      "type": "/proj/MatMul",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "node_Add_44",
+      "type": "node",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 13345
+    },
+    {
+      "name": "/MatMul_60/MatMulAddFusion_2",
+      "type": "/MatMul",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 10914
+    },
+    {
+      "name": "gemm_output_reshape_new_reshape_2",
+      "type": "gemm",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 7722
+    },
+    {
+      "name": "/Transpose_46",
+      "type": "/Transpose",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 18224
+    },
+    {
+      "name": "/MatMul_49/MatMulAddFusion_2",
+      "type": "/MatMul",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 10561
+    },
+    {
+      "name": "gemm_output_reshape_token_5_new_reshape_2",
+      "type": "gemm",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 1586
+    },
+    {
+      "name": "/Transpose_38",
+      "type": "/Transpose",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 4188
+    },
+    {
+      "name": "/MatMul_38/MatMulAddFusion_2",
+      "type": "/MatMul",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 12667
+    },
+    {
+      "name": "gemm_output_reshape_token_11_new_reshape_2",
+      "type": "gemm",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 1797
+    },
+    {
+      "name": "/Transpose_30",
+      "type": "/Transpose",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 4668
+    },
+    {
+      "name": "/MatMul_27/MatMulAddFusion_2",
+      "type": "/MatMul",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 3297
+    },
+    {
+      "name": "gemm_output_reshape_token_17_new_reshape_2",
+      "type": "gemm",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 1726
+    },
+    {
+      "name": "/Transpose_22",
+      "type": "/Transpose",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 4269
+    },
+    {
+      "name": "/MatMul_16/MatMulAddFusion_2",
+      "type": "/MatMul",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 15202
+    },
+    {
+      "name": "gemm_output_reshape_token_23_new_reshape_2",
+      "type": "gemm",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 1550
+    },
+    {
+      "name": "/Transpose_14",
+      "type": "/Transpose",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 4724
+    },
+    {
+      "name": "/MatMul_5/MatMulAddFusion_2",
+      "type": "/MatMul",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 11909
+    },
+    {
+      "name": "gemm_output_reshape_token_29_new_reshape_2",
+      "type": "gemm",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 1676
+    },
+    {
+      "name": "/Transpose_6",
+      "type": "/Transpose",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 4823
+    },
+    {
+      "name": "/norm1/LayerNormalization",
+      "type": "/norm1/LayerNormalization",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 67776
+    },
+    {
+      "name": "/MatMul/MatMulAddFusion_2",
+      "type": "/MatMul/MatMulAddFusion",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "gemm_output_reshape_token_35_2",
+      "type": "gemm",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "node_Split_46_to_slice_1",
+      "type": "node",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "/Reshape_1",
+      "type": "/Reshape",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "/Transpose_2",
+      "type": "/Transpose",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "node_Split_46_to_slice_0",
+      "type": "node",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "/Reshape",
+      "type": "/Reshape",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "/Transpose",
+      "type": "/Transpose",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 18324
+    },
+    {
+      "name": "/MatMul_1",
+      "type": "/MatMul",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 93452
+    },
+    {
+      "name": "/Mul_3",
+      "type": "/Mul",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 8825
+    },
+    {
+      "name": "/Add_3",
+      "type": "/Add",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 63522
+    },
+    {
+      "name": "/Softmax",
+      "type": "/Softmax",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 88538
+    },
+    {
+      "name": "node_Split_46_to_slice_2",
+      "type": "node",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 25718
+    },
+    {
+      "name": "/Reshape_2",
+      "type": "/Reshape",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "/Transpose_1",
+      "type": "/Transpose",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "/MatMul_2",
+      "type": "/MatMul",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 66742
+    },
+    {
+      "name": "/Transpose_3",
+      "type": "/Transpose",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "/MatMul_3/MatMulAddFusion_2",
+      "type": "/MatMul",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 16131
+    },
+    {
+      "name": "gemm_output_reshape_token_41_2",
+      "type": "gemm",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "/Add_5",
+      "type": "/Add",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 2907
+    },
+    {
+      "name": "/norm/LayerNormalization",
+      "type": "/norm/LayerNormalization",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 16216
+    },
+    {
+      "name": "/MatMul_4/MatMulAddFusion_2",
+      "type": "/MatMul",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "gemm_output_reshape_token_47_new_reshape_2",
+      "type": "gemm",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "/Transpose_4",
+      "type": "/Transpose",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 18717
+    },
+    {
+      "name": "/MatMul_7",
+      "type": "/MatMul",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 36575
+    },
+    {
+      "name": "/Softmax_1_2",
+      "type": "/Softmax",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 29668
+    },
+    {
+      "name": "/MatMul_6/MatMulAddFusion_2",
+      "type": "/MatMul",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "gemm_output_reshape_token_53_new_reshape_2",
+      "type": "gemm",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "/Transpose_5",
+      "type": "/Transpose",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 20332
+    },
+    {
+      "name": "/MatMul_8",
+      "type": "/MatMul",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 23344
+    },
+    {
+      "name": "/Transpose_7",
+      "type": "/Transpose",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "/MatMul_9/MatMulAddFusion_2",
+      "type": "/MatMul",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 16114
+    },
+    {
+      "name": "gemm_output_reshape_token_59_2",
+      "type": "gemm",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "/Add_10",
+      "type": "/Add",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 2844
+    },
+    {
+      "name": "/norm2/LayerNormalization",
+      "type": "/norm2/LayerNormalization",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 16974
+    },
+    {
+      "name": "/linear1/MatMul/MatMulAddFusion_2",
+      "type": "/linear1/MatMul/MatMulAddFusion",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "gemm_output_reshape_token_65_2",
+      "type": "gemm",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "node_Gelu_37",
+      "type": "node",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 82845
+    },
+    {
+      "name": "/MatMul_10/MatMulAddFusion_2",
+      "type": "/MatMul",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 55644
+    },
+    {
+      "name": "gemm_output_reshape_token_71_2",
+      "type": "gemm",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "/Add_13",
+      "type": "/Add",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 2941
+    },
+    {
+      "name": "/norm1_1/LayerNormalization",
+      "type": "/norm1",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 16738
+    },
+    {
+      "name": "/MatMul_11/MatMulAddFusion_2",
+      "type": "/MatMul",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "gemm_output_reshape_token_77_2",
+      "type": "gemm",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "node_Split_48_to_slice_1",
+      "type": "node",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "/Reshape_9",
+      "type": "/Reshape",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "/Transpose_10",
+      "type": "/Transpose",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "node_Split_48_to_slice_0",
+      "type": "node",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "/Reshape_8",
+      "type": "/Reshape",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "/Transpose_8",
+      "type": "/Transpose",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 17499
+    },
+    {
+      "name": "/MatMul_12",
+      "type": "/MatMul",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 50012
+    },
+    {
+      "name": "/Mul_10",
+      "type": "/Mul",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 1969
+    },
+    {
+      "name": "/Add_16",
+      "type": "/Add",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 6133
+    },
+    {
+      "name": "/Softmax_2",
+      "type": "/Softmax",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 12786
+    },
+    {
+      "name": "node_Split_48_to_slice_2",
+      "type": "node",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 20091
+    },
+    {
+      "name": "/Reshape_10",
+      "type": "/Reshape",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "/Transpose_9",
+      "type": "/Transpose",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "/MatMul_13",
+      "type": "/MatMul",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 12624
+    },
+    {
+      "name": "/Transpose_11",
+      "type": "/Transpose",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "/MatMul_14/MatMulAddFusion_2",
+      "type": "/MatMul",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 16064
+    },
+    {
+      "name": "gemm_output_reshape_token_83_2",
+      "type": "gemm",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "/Add_18",
+      "type": "/Add",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 3474
+    },
+    {
+      "name": "/norm_1/LayerNormalization",
+      "type": "/norm",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 22180
+    },
+    {
+      "name": "/MatMul_15/MatMulAddFusion_2",
+      "type": "/MatMul",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "gemm_output_reshape_token_89_new_reshape_2",
+      "type": "gemm",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "/Transpose_12",
+      "type": "/Transpose",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 18333
+    },
+    {
+      "name": "/MatMul_18",
+      "type": "/MatMul",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 36610
+    },
+    {
+      "name": "/Softmax_3_2",
+      "type": "/Softmax",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 29713
+    },
+    {
+      "name": "/MatMul_17/MatMulAddFusion_2",
+      "type": "/MatMul",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "gemm_output_reshape_token_95_new_reshape_2",
+      "type": "gemm",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "/Transpose_13",
+      "type": "/Transpose",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 8139
+    },
+    {
+      "name": "/MatMul_19",
+      "type": "/MatMul",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 3942
+    },
+    {
+      "name": "/Transpose_15",
+      "type": "/Transpose",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "/MatMul_20/MatMulAddFusion_2",
+      "type": "/MatMul",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 16128
+    },
+    {
+      "name": "gemm_output_reshape_token_101_2",
+      "type": "gemm",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "/Add_23",
+      "type": "/Add",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 2632
+    },
+    {
+      "name": "/norm2_1/LayerNormalization",
+      "type": "/norm2",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 15842
+    },
+    {
+      "name": "/linear1_1/MatMul/MatMulAddFusion_2",
+      "type": "/linear1",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "gemm_output_reshape_token_107_2",
+      "type": "gemm",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "node_Gelu_38",
+      "type": "node",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 81118
+    },
+    {
+      "name": "/MatMul_21/MatMulAddFusion_2",
+      "type": "/MatMul",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 52989
+    },
+    {
+      "name": "gemm_output_reshape_token_113_2",
+      "type": "gemm",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "/Add_26",
+      "type": "/Add",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 2631
+    },
+    {
+      "name": "/norm1_2/LayerNormalization",
+      "type": "/norm1",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 19222
+    },
+    {
+      "name": "/MatMul_22/MatMulAddFusion_2",
+      "type": "/MatMul",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "gemm_output_reshape_token_119_2",
+      "type": "gemm",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "node_Split_50_to_slice_1",
+      "type": "node",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "/Reshape_17",
+      "type": "/Reshape",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "/Transpose_18",
+      "type": "/Transpose",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "node_Split_50_to_slice_0",
+      "type": "node",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "/Reshape_16",
+      "type": "/Reshape",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "/Transpose_16",
+      "type": "/Transpose",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 17887
+    },
+    {
+      "name": "/MatMul_23",
+      "type": "/MatMul",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 50341
+    },
+    {
+      "name": "/Mul_17",
+      "type": "/Mul",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 1987
+    },
+    {
+      "name": "/Add_29",
+      "type": "/Add",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 5568
+    },
+    {
+      "name": "/Softmax_4",
+      "type": "/Softmax",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 12661
+    },
+    {
+      "name": "node_Split_50_to_slice_2",
+      "type": "node",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 19445
+    },
+    {
+      "name": "/Reshape_18",
+      "type": "/Reshape",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "/Transpose_17",
+      "type": "/Transpose",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "/MatMul_24",
+      "type": "/MatMul",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 12487
+    },
+    {
+      "name": "/Transpose_19",
+      "type": "/Transpose",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "/MatMul_25/MatMulAddFusion_2",
+      "type": "/MatMul",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 16288
+    },
+    {
+      "name": "gemm_output_reshape_token_125_2",
+      "type": "gemm",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "/Add_31",
+      "type": "/Add",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 2746
+    },
+    {
+      "name": "/norm_2/LayerNormalization",
+      "type": "/norm",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 16230
+    },
+    {
+      "name": "/MatMul_26/MatMulAddFusion_2",
+      "type": "/MatMul",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "gemm_output_reshape_token_131_new_reshape_2",
+      "type": "gemm",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "/Transpose_20",
+      "type": "/Transpose",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 17809
+    },
+    {
+      "name": "/MatMul_29",
+      "type": "/MatMul",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 35340
+    },
+    {
+      "name": "/Softmax_5_2",
+      "type": "/Softmax",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 25397
+    },
+    {
+      "name": "/MatMul_28/MatMulAddFusion_2",
+      "type": "/MatMul",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "gemm_output_reshape_token_137_new_reshape_2",
+      "type": "gemm",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "/Transpose_21",
+      "type": "/Transpose",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 22319
+    },
+    {
+      "name": "/MatMul_30",
+      "type": "/MatMul",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 4287
+    },
+    {
+      "name": "/Transpose_23",
+      "type": "/Transpose",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "/MatMul_31/MatMulAddFusion_2",
+      "type": "/MatMul",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 16388
+    },
+    {
+      "name": "gemm_output_reshape_token_143_2",
+      "type": "gemm",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "/Add_36",
+      "type": "/Add",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 2668
+    },
+    {
+      "name": "/norm2_2/LayerNormalization",
+      "type": "/norm2",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 16266
+    },
+    {
+      "name": "/linear1_2/MatMul/MatMulAddFusion_2",
+      "type": "/linear1",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "gemm_output_reshape_token_149_2",
+      "type": "gemm",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "node_Gelu_39",
+      "type": "node",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 81562
+    },
+    {
+      "name": "/MatMul_32/MatMulAddFusion_2",
+      "type": "/MatMul",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 52650
+    },
+    {
+      "name": "gemm_output_reshape_token_155_2",
+      "type": "gemm",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "/Add_39",
+      "type": "/Add",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 2578
+    },
+    {
+      "name": "/norm1_3/LayerNormalization",
+      "type": "/norm1",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 15938
+    },
+    {
+      "name": "/MatMul_33/MatMulAddFusion_2",
+      "type": "/MatMul",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "gemm_output_reshape_token_161_2",
+      "type": "gemm",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "node_Split_52_to_slice_1",
+      "type": "node",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "/Reshape_25",
+      "type": "/Reshape",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "/Transpose_26",
+      "type": "/Transpose",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "node_Split_52_to_slice_0",
+      "type": "node",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "/Reshape_24",
+      "type": "/Reshape",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "/Transpose_24",
+      "type": "/Transpose",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 17428
+    },
+    {
+      "name": "/MatMul_34",
+      "type": "/MatMul",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 50567
+    },
+    {
+      "name": "/Mul_24",
+      "type": "/Mul",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 2246
+    },
+    {
+      "name": "/Add_42",
+      "type": "/Add",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 5710
+    },
+    {
+      "name": "/Softmax_6",
+      "type": "/Softmax",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 12668
+    },
+    {
+      "name": "node_Split_52_to_slice_2",
+      "type": "node",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 20170
+    },
+    {
+      "name": "/Reshape_26",
+      "type": "/Reshape",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "/Transpose_25",
+      "type": "/Transpose",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "/MatMul_35",
+      "type": "/MatMul",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 12564
+    },
+    {
+      "name": "/Transpose_27",
+      "type": "/Transpose",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "/MatMul_36/MatMulAddFusion_2",
+      "type": "/MatMul",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 16456
+    },
+    {
+      "name": "gemm_output_reshape_token_167_2",
+      "type": "gemm",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "/Add_44",
+      "type": "/Add",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 2662
+    },
+    {
+      "name": "/norm_3/LayerNormalization",
+      "type": "/norm",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 15990
+    },
+    {
+      "name": "/MatMul_37/MatMulAddFusion_2",
+      "type": "/MatMul",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "gemm_output_reshape_token_173_new_reshape_2",
+      "type": "gemm",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "/Transpose_28",
+      "type": "/Transpose",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 17367
+    },
+    {
+      "name": "/MatMul_40",
+      "type": "/MatMul",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 36209
+    },
+    {
+      "name": "/Softmax_7_2",
+      "type": "/Softmax",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 25113
+    },
+    {
+      "name": "/MatMul_39/MatMulAddFusion_2",
+      "type": "/MatMul",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "gemm_output_reshape_token_179_new_reshape_2",
+      "type": "gemm",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "/Transpose_29",
+      "type": "/Transpose",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 63278
+    },
+    {
+      "name": "/MatMul_41",
+      "type": "/MatMul",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 3959
+    },
+    {
+      "name": "/Transpose_31",
+      "type": "/Transpose",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "/MatMul_42/MatMulAddFusion_2",
+      "type": "/MatMul",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 16333
+    },
+    {
+      "name": "gemm_output_reshape_token_185_2",
+      "type": "gemm",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "/Add_49",
+      "type": "/Add",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 2610
+    },
+    {
+      "name": "/norm2_3/LayerNormalization",
+      "type": "/norm2",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 15986
+    },
+    {
+      "name": "/linear1_3/MatMul/MatMulAddFusion_2",
+      "type": "/linear1",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "gemm_output_reshape_token_191_2",
+      "type": "gemm",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "node_Gelu_40",
+      "type": "node",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 77947
+    },
+    {
+      "name": "/MatMul_43/MatMulAddFusion_2",
+      "type": "/MatMul",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 52671
+    },
+    {
+      "name": "gemm_output_reshape_token_197_2",
+      "type": "gemm",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "/Add_52",
+      "type": "/Add",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 2605
+    },
+    {
+      "name": "/norm1_4/LayerNormalization",
+      "type": "/norm1",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 15924
+    },
+    {
+      "name": "/MatMul_44/MatMulAddFusion_2",
+      "type": "/MatMul",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "gemm_output_reshape_token_203_2",
+      "type": "gemm",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "node_Split_54_to_slice_1",
+      "type": "node",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "/Reshape_33",
+      "type": "/Reshape",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "/Transpose_34",
+      "type": "/Transpose",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "node_Split_54_to_slice_0",
+      "type": "node",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "/Reshape_32",
+      "type": "/Reshape",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "/Transpose_32",
+      "type": "/Transpose",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 17297
+    },
+    {
+      "name": "/MatMul_45",
+      "type": "/MatMul",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 50371
+    },
+    {
+      "name": "/Mul_31",
+      "type": "/Mul",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 1952
+    },
+    {
+      "name": "/Add_55",
+      "type": "/Add",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 5979
+    },
+    {
+      "name": "/Softmax_8",
+      "type": "/Softmax",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 12606
+    },
+    {
+      "name": "node_Split_54_to_slice_2",
+      "type": "node",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 19397
+    },
+    {
+      "name": "/Reshape_34",
+      "type": "/Reshape",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "/Transpose_33",
+      "type": "/Transpose",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "/MatMul_46",
+      "type": "/MatMul",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 13076
+    },
+    {
+      "name": "/Transpose_35",
+      "type": "/Transpose",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "/MatMul_47/MatMulAddFusion_2",
+      "type": "/MatMul",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 16332
+    },
+    {
+      "name": "gemm_output_reshape_token_209_2",
+      "type": "gemm",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "/Add_57",
+      "type": "/Add",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 2647
+    },
+    {
+      "name": "/norm_4/LayerNormalization",
+      "type": "/norm",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 16858
+    },
+    {
+      "name": "/MatMul_48/MatMulAddFusion_2",
+      "type": "/MatMul",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "gemm_output_reshape_token_215_new_reshape_2",
+      "type": "gemm",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "/Transpose_36",
+      "type": "/Transpose",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 17732
+    },
+    {
+      "name": "/MatMul_51",
+      "type": "/MatMul",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 98838
+    },
+    {
+      "name": "/Softmax_9_2",
+      "type": "/Softmax",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 24827
+    },
+    {
+      "name": "/MatMul_50/MatMulAddFusion_2",
+      "type": "/MatMul",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "gemm_output_reshape_token_221_new_reshape_2",
+      "type": "gemm",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "/Transpose_37",
+      "type": "/Transpose",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 10788
+    },
+    {
+      "name": "/MatMul_52",
+      "type": "/MatMul",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 3907
+    },
+    {
+      "name": "/Transpose_39",
+      "type": "/Transpose",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "/MatMul_53/MatMulAddFusion_2",
+      "type": "/MatMul",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 16337
+    },
+    {
+      "name": "gemm_output_reshape_token_227_2",
+      "type": "gemm",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "/Add_62",
+      "type": "/Add",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 2779
+    },
+    {
+      "name": "/norm2_4/LayerNormalization",
+      "type": "/norm2",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 16063
+    },
+    {
+      "name": "/linear1_4/MatMul/MatMulAddFusion_2",
+      "type": "/linear1",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "gemm_output_reshape_token_233_2",
+      "type": "gemm",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "node_Gelu_41",
+      "type": "node",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 78104
+    },
+    {
+      "name": "/MatMul_54/MatMulAddFusion_2",
+      "type": "/MatMul",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 57325
+    },
+    {
+      "name": "gemm_output_reshape_token_239_2",
+      "type": "gemm",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "/Add_65",
+      "type": "/Add",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 2928
+    },
+    {
+      "name": "/norm1_5/LayerNormalization",
+      "type": "/norm1",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 16656
+    },
+    {
+      "name": "/MatMul_55/MatMulAddFusion_2",
+      "type": "/MatMul",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "gemm_output_reshape_token_245_2",
+      "type": "gemm",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "node_Split_56_to_slice_1",
+      "type": "node",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "/Reshape_41",
+      "type": "/Reshape",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "/Transpose_42",
+      "type": "/Transpose",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "node_Split_56_to_slice_0",
+      "type": "node",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "/Reshape_40",
+      "type": "/Reshape",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "/Transpose_40",
+      "type": "/Transpose",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 17885
+    },
+    {
+      "name": "/MatMul_56",
+      "type": "/MatMul",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 50698
+    },
+    {
+      "name": "/Mul_38",
+      "type": "/Mul",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 1960
+    },
+    {
+      "name": "/Add_68",
+      "type": "/Add",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 5855
+    },
+    {
+      "name": "/Softmax_10",
+      "type": "/Softmax",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 12342
+    },
+    {
+      "name": "node_Split_56_to_slice_2",
+      "type": "node",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 20281
+    },
+    {
+      "name": "/Reshape_42",
+      "type": "/Reshape",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "/Transpose_41",
+      "type": "/Transpose",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "/MatMul_57",
+      "type": "/MatMul",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 13346
+    },
+    {
+      "name": "/Transpose_43",
+      "type": "/Transpose",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "/MatMul_58/MatMulAddFusion_2",
+      "type": "/MatMul",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 16302
+    },
+    {
+      "name": "gemm_output_reshape_token_251_2",
+      "type": "gemm",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "/Add_70",
+      "type": "/Add",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 2653
+    },
+    {
+      "name": "/norm_5/LayerNormalization",
+      "type": "/norm",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 16475
+    },
+    {
+      "name": "/MatMul_59/MatMulAddFusion_2",
+      "type": "/MatMul",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "gemm_output_reshape_token_257_new_reshape_2",
+      "type": "gemm",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "/Transpose_44",
+      "type": "/Transpose",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 18714
+    },
+    {
+      "name": "/MatMul_62",
+      "type": "/MatMul",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 39221
+    },
+    {
+      "name": "/Softmax_11_2",
+      "type": "/Softmax",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 26338
+    },
+    {
+      "name": "/MatMul_61/MatMulAddFusion_2",
+      "type": "/MatMul",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "gemm_output_reshape_token_263_new_reshape_2",
+      "type": "gemm",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "/Transpose_45",
+      "type": "/Transpose",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 37783
+    },
+    {
+      "name": "/MatMul_63",
+      "type": "/MatMul",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 3986
+    },
+    {
+      "name": "/Transpose_47",
+      "type": "/Transpose",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "/MatMul_64/MatMulAddFusion_2",
+      "type": "/MatMul",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 16331
+    },
+    {
+      "name": "gemm_output_reshape_token_269_2",
+      "type": "gemm",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "/Add_75",
+      "type": "/Add",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 3097
+    },
+    {
+      "name": "/norm2_5/LayerNormalization",
+      "type": "/norm2",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 15884
+    },
+    {
+      "name": "/linear1_5/MatMul/MatMulAddFusion_2",
+      "type": "/linear1",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "gemm_output_reshape_token_275_2",
+      "type": "gemm",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "node_Gelu_42",
+      "type": "node",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 78522
+    },
+    {
+      "name": "/MatMul_65/MatMulAddFusion_2",
+      "type": "/MatMul",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 53883
+    },
+    {
+      "name": "gemm_output_reshape_token_281_2",
+      "type": "gemm",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "/Add_78",
+      "type": "/Add",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 2593
+    },
+    {
+      "name": "/ln/LayerNormalization",
+      "type": "/ln/LayerNormalization",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 16267
+    },
+    {
+      "name": "/head/MatMul/MatMulAddFusion_2",
+      "type": "/head/MatMul/MatMulAddFusion",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 8020
+    },
+    {
+      "name": "gemm_output_reshape_token_287_2",
+      "type": "gemm",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "Output",
+      "type": "Output",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 17138
+    }
+  ]
+}

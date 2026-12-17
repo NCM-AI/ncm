@@ -1,0 +1,6 @@
+{
+  "compile_job_id": "jpvjexrmp",
+  "url": "https://workbench.aihub.qualcomm.com/jobs/jpvjexrmp/",
+  "device": "Samsung Galaxy S24",
+  "options": "--target_runtime qnn_dlc --compute_unit npu --qnn_options default_graph_htp_precision=FLOAT16"
+}

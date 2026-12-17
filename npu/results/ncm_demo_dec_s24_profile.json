@@ -1,0 +1,436 @@
+{
+  "execution_summary": {
+    "estimated_inference_time": 115551,
+    "estimated_inference_peak_memory": 324177920,
+    "first_load_time": 9194971,
+    "first_load_peak_memory": 658026496,
+    "warm_load_time": 200689,
+    "warm_load_peak_memory": 343384064,
+    "compile_time": 0,
+    "compile_peak_memory": 0,
+    "compile_memory_increase_range": [
+      0,
+      0
+    ],
+    "compile_memory_peak_range": [
+      0,
+      0
+    ],
+    "first_load_memory_increase_range": [
+      229873392,
+      236851376
+    ],
+    "first_load_memory_peak_range": [
+      566951936,
+      573929920
+    ],
+    "warm_load_memory_increase_range": [
+      18446744073285354720,
+      64163200
+    ],
+    "warm_load_memory_peak_range": [
+      63180800,
+      551540896
+    ],
+    "inference_memory_increase_range": [
+      18446744073223571008,
+      512752
+    ],
+    "inference_memory_peak_range": [
+      253952,
+      486747312
+    ],
+    "all_compile_times": [],
+    "all_first_load_times": [
+      9194971
+    ],
+    "all_warm_load_times": [
+      200689
+    ],
+    "all_inference_times": [
+      126765,
+      115757,
+      116151,
+      115784,
+      115879,
+      115834,
+      115766,
+      115551,
+      115855,
+      115924
+    ]
+  },
+  "execution_detail": [
+    {
+      "name": "Input",
+      "type": "Input",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 8124
+    },
+    {
+      "name": "Transpose",
+      "type": "Transpose",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 166369
+    },
+    {
+      "name": "/dec/inp/Conv_token_1",
+      "type": "/dec/inp/Conv",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 138202
+    },
+    {
+      "name": "node_GroupNormalization_78_token_4",
+      "type": "node",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 660177
+    },
+    {
+      "name": "node_Gelu_52",
+      "type": "node",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 1402846
+    },
+    {
+      "name": "/dec/rin/rin.0/b1/b1.2/Conv_token_8",
+      "type": "/dec/rin/rin.0/b1/b1.2/Conv",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 273847
+    },
+    {
+      "name": "node_GroupNormalization_79_token_11",
+      "type": "node",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 1068093
+    },
+    {
+      "name": "node_Gelu_53",
+      "type": "node",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 1597649
+    },
+    {
+      "name": "/dec/rin/rin.0/b2/b2.2/Conv_token_15",
+      "type": "/dec/rin/rin.0/b2/b2.2/Conv",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 269764
+    },
+    {
+      "name": "/dec/rin/rin.0/Add",
+      "type": "/dec/rin/rin.0/Add",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 26785
+    },
+    {
+      "name": "node_GroupNormalization_80_token_19",
+      "type": "node",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 699244
+    },
+    {
+      "name": "node_Gelu_54",
+      "type": "node",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 1394144
+    },
+    {
+      "name": "/dec/rin/rin.1/b1/b1.2/Conv_token_23",
+      "type": "/dec/rin/rin.1/b1/b1.2/Conv",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 273770
+    },
+    {
+      "name": "node_GroupNormalization_81_token_26",
+      "type": "node",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 1046441
+    },
+    {
+      "name": "node_Gelu_55",
+      "type": "node",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 1615411
+    },
+    {
+      "name": "/dec/rin/rin.1/b2/b2.2/Conv_token_30",
+      "type": "/dec/rin/rin.1/b2/b2.2/Conv",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 270763
+    },
+    {
+      "name": "/dec/rin/rin.1/Add",
+      "type": "/dec/rin/rin.1/Add",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 17174
+    },
+    {
+      "name": "/dec/ups/ups.0/Resize_token_34",
+      "type": "/dec/ups/ups.0/Resize",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 301763
+    },
+    {
+      "name": "/dec/ups/ups.1/Conv_token_37",
+      "type": "/dec/ups/ups.1/Conv",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 1111808
+    },
+    {
+      "name": "node_GroupNormalization_82_token_40",
+      "type": "node",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 4224036
+    },
+    {
+      "name": "node_Gelu_56",
+      "type": "node",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 6139332
+    },
+    {
+      "name": "node_GroupNormalization_83_token_44",
+      "type": "node",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 2598551
+    },
+    {
+      "name": "node_Gelu_57",
+      "type": "node",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 6069527
+    },
+    {
+      "name": "/dec/ups/ups.4/b1/b1.2/Conv_token_48",
+      "type": "/dec/ups/ups.4/b1/b1.2/Conv",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 1109288
+    },
+    {
+      "name": "node_GroupNormalization_84_token_51",
+      "type": "node",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 3810930
+    },
+    {
+      "name": "node_Gelu_58",
+      "type": "node",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 5907212
+    },
+    {
+      "name": "/dec/ups/ups.4/b2/b2.2/Conv_token_55",
+      "type": "/dec/ups/ups.4/b2/b2.2/Conv",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 1109660
+    },
+    {
+      "name": "/dec/ups/ups.4/Add",
+      "type": "/dec/ups/ups.4/Add",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 333475
+    },
+    {
+      "name": "/dec/ups/ups.5/Resize_token_60",
+      "type": "/dec/ups/ups.5/Resize",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 1192165
+    },
+    {
+      "name": "/dec/ups/ups.6/Conv_token_63",
+      "type": "/dec/ups/ups.6/Conv",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 4784933
+    },
+    {
+      "name": "node_GroupNormalization_85_token_66",
+      "type": "node",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 17101680
+    },
+    {
+      "name": "node_Gelu_59",
+      "type": "node",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 23002165
+    },
+    {
+      "name": "node_GroupNormalization_86_token_70",
+      "type": "node",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 9296878
+    },
+    {
+      "name": "node_Gelu_60",
+      "type": "node",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 24477097
+    },
+    {
+      "name": "/dec/ups/ups.9/b1/b1.2/Conv_token_74",
+      "type": "/dec/ups/ups.9/b1/b1.2/Conv",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 5006078
+    },
+    {
+      "name": "node_GroupNormalization_87_token_77",
+      "type": "node",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 17374496
+    },
+    {
+      "name": "node_Gelu_61",
+      "type": "node",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 25262869
+    },
+    {
+      "name": "/dec/ups/ups.9/b2/b2.2/Conv_token_81",
+      "type": "/dec/ups/ups.9/b2/b2.2/Conv",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 4505175
+    },
+    {
+      "name": "/dec/ups/ups.9/Add",
+      "type": "/dec/ups/ups.9/Add",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 1135331
+    },
+    {
+      "name": "/dec/ups/ups.10/Resize_token_86",
+      "type": "/dec/ups/ups.10/Resize",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 4047927
+    },
+    {
+      "name": "/dec/ups/ups.11/Conv_token_89",
+      "type": "/dec/ups/ups.11/Conv",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 20920581
+    },
+    {
+      "name": "node_GroupNormalization_88_token_92",
+      "type": "node",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 54427988
+    },
+    {
+      "name": "node_Gelu_62",
+      "type": "node",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 92017314
+    },
+    {
+      "name": "node_GroupNormalization_89_token_96",
+      "type": "node",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 38796080
+    },
+    {
+      "name": "node_Gelu_63",
+      "type": "node",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 95305148
+    },
+    {
+      "name": "/dec/ups/ups.14/b1/b1.2/Conv_token_100",
+      "type": "/dec/ups/ups.14/b1/b1.2/Conv",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 20397541
+    },
+    {
+      "name": "node_GroupNormalization_90_token_103",
+      "type": "node",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 53077569
+    },
+    {
+      "name": "node_Gelu_64",
+      "type": "node",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 99481515
+    },
+    {
+      "name": "/dec/ups/ups.14/b2/b2.2/Conv_token_107",
+      "type": "/dec/ups/ups.14/b2/b2.2/Conv",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 18186091
+    },
+    {
+      "name": "/dec/ups/ups.14/Add",
+      "type": "/dec/ups/ups.14/Add",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 3451009
+    },
+    {
+      "name": "/dec/out/Conv_token_111",
+      "type": "/dec/out/Conv",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 3346399
+    },
+    {
+      "name": "Transpose_token_110",
+      "type": "Transpose",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 1945683
+    },
+    {
+      "name": "Output",
+      "type": "Output",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 129689
+    }
+  ]
+}

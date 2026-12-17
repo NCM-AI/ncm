@@ -18,6 +18,9 @@ sequential autoregressive/diffusion steps.** Open research; measured results; ho
   JSON 23% / tool-calling 2% after SFT; **1.62×** vs GPT-2 at batch 16, **20×** at batch 1.
 - **AMD MI300X:** **1.85× vs RTX PRO 6000** (bf16); FP8 audited (GEMMs 1.47–1.78×, no FP8
   attention on gfx942, full-model FP8 slower); roofline **MFU 13.6%**, 750 W cap.
+- **Qualcomm Snapdragon NPU (measured on Galaxy S24 via AI Hub):** CLIP text 1.262 ms,
+  scales 1–32 0.86–67.1 ms, VQ decoder 115.5 ms (0.115477 s), PSNR 64.33 dB, all ops on NPU.
+  Scale 64 does not fit S24 HTP memory (reported, not hidden); see `docs/NPU-PORT.md`.
 
 ## Honest limits (published, not hidden)
 
@@ -28,36 +31,50 @@ sequential autoregressive/diffusion steps.** Open research; measured results; ho
 - **Text is not fluent** at ~12.5 tokens/param; scale is the open question.
 - **5× training on MI300X is not reachable** without architecture change (D16); the measured
   implementation ceiling is 1.38× (1.85× vs RTX). See `docs/AMD-BENCH.md`.
+- **NPU port is partial:** scale 32 works only with chunked attention and scale 64 fails
+  on S24 memory limits, so full 7-scale prompt→image generation was not completed on the
+  NPU (decoder demo uses real dataset codes). The 400M model was not attempted. See
+  `docs/NPU-PORT.md`.
 
 ## What is in this repo
 
 ```
-exp/        image/text experiments (parallel prefix-LM, aligned dataset, xattn, eval)
-_opt/       core model (TX), VQ, fast prefix-LM paths, optimizer utils
-train/      text DLM trainer, DiLoCo (HF rendezvous), image trainer
-docs/       measured reports: AMD bench, economics, datasets, DLM, TPU port, plan
-knowledge/  dated knowledge docs (numbers, errors, commands)
+training/   training scripts + experiments (exp22 xattn, exp22/26 DiLoCo, DLM, image trainer)
+inference/  sampling/inference paths (sample_cfg2, exp6_sample, infer_small/533, fast*, kg_cpu)
+tpu/        TPU/JAX port (ncm_jax, parity, par_train_tpu, exp22_train_xattn_aligned_400m_xla)
+dataset/    aligned dataset builders (exp21i/c/b/g, build_text_tokens/emb, code builders)
+npu/        Qualcomm Snapdragon Hexagon port (ONNX export, AI Hub compile/profile, results)
+docs/       reports (NPU port, TPU port, AMD bench, datasets, DLM, optimization), assets, knowledge
 ```
 
 ## Quickstart
 
 ```bash
 # 512px scene-conditioned training (cross-attention, aligned data from HF)
-HF_TOKEN=... python -u exp/exp22_train_xattn_aligned.py \
+HF_TOKEN=... python -u training/exp22_train_xattn_aligned.py \
   --steps 20000 --bs 8 --lr 1e-4 --warm ckpt/hirespar_512_landpure.pt
 
 # end-to-end evaluation (top-1 over 7 scenes, 40 samples/class)
-HF_TOKEN=... python -u exp/exp23_eval_xattn.py --ckpt <local.pt> --ngen 40
+HF_TOKEN=... python -u training/exp23_eval_xattn.py --ckpt <local.pt> --ngen 40
 
 # text DLM
-python train/train_dlm_v3.py ...
+python training/train_dlm_v3.py ...
 
 # DiLoCo (multi-worker, HF rendezvous, resumable)
-python train/diloco.py <config> <tokenizer> <data> <out> <rank> <rounds> <local_steps> ...
+python training/diloco.py <config> <tokenizer> <data> <out> <rank> <rounds> <local_steps> ...
+
+# Qualcomm Snapdragon NPU (AI Hub: compile + profile on real Galaxy S24)
+pip install qai-hub && qai-hub configure --api_token "$QAI_HUB_API_TOKEN"
+python npu/download_weights.py
+python npu/export_models.py --pieces dec,tc,scale1,scale2,scale4,scale8,scale16,clip
+python npu/export_models.py --pieces scale32 --chunk-tags scale32 --q-block 512
+python npu/run_batch.py scale2,scale4,scale8,scale16,scale32,textcond,clip
 ```
 
+Measurements, job URLs, parity numbers and failures: `docs/NPU-PORT.md` and `npu/README.md`.
+
 Data/checkpoints: **https://huggingface.co/jyrrj** (`ncm-codes-land-pure`, `ncm-codes-land-text`).
-AMD pod reproduction: `docs/AMD-USAGE.md` (cookies/`amd_session`, `amd_launch.py`, resume).
+AMD pod reproduction: `docs/AMD-USAGE.md` (cookies/`amd_session`, `training/cloud/amd_launch.py`, resume).
 
 ## Style
 

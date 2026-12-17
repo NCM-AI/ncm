@@ -1,0 +1,81 @@
+{
+  "name": "ncm_scale32_chunked_s24",
+  "device": "Samsung Galaxy S24",
+  "model": "npu\\models\\ncm_scale32_chunked.onnx",
+  "compile_job": "jg96xn4vg",
+  "compile_url": "https://workbench.aihub.qualcomm.com/jobs/jg96xn4vg/",
+  "inference_job": "jp8l4y38g",
+  "inference_url": "https://workbench.aihub.qualcomm.com/jobs/jp8l4y38g/",
+  "execution_summary": {
+    "estimated_inference_time": 67068,
+    "estimated_inference_peak_memory": 172138496,
+    "first_load_time": 8242137,
+    "first_load_peak_memory": 590807040,
+    "warm_load_time": 237255,
+    "warm_load_peak_memory": 302952448,
+    "compile_time": 0,
+    "compile_peak_memory": 0,
+    "compile_memory_increase_range": [
+      0,
+      0
+    ],
+    "compile_memory_peak_range": [
+      0,
+      0
+    ],
+    "first_load_memory_increase_range": [
+      174430896,
+      181582336
+    ],
+    "first_load_memory_peak_range": [
+      494567424,
+      501718864
+    ],
+    "warm_load_memory_increase_range": [
+      18446744073457675152,
+      170184784
+    ],
+    "warm_load_memory_peak_range": [
+      167665664,
+      589726912
+    ],
+    "inference_memory_increase_range": [
+      18446744073289578000,
+      231536
+    ],
+    "inference_memory_peak_range": [
+      28672,
+      420233824
+    ],
+    "all_compile_times": [],
+    "all_first_load_times": [
+      8242137
+    ],
+    "all_warm_load_times": [
+      237255
+    ],
+    "all_inference_times": [
+      80974,
+      67667,
+      67505,
+      67604,
+      67806,
+      67382,
+      67690,
+      67300,
+      67274,
+      67440,
+      67312,
+      67752,
+      67191,
+      67533,
+      67158,
+      67068,
+      67121,
+      67211,
+      67487,
+      68318
+    ]
+  },
+  "estimated_inference_time_us": null
+}

@@ -1,0 +1,6 @@
+{
+  "compile_job_id": "jgdj8w7eg",
+  "url": "https://workbench.aihub.qualcomm.com/jobs/jgdj8w7eg/",
+  "device": "Samsung Galaxy S24",
+  "options": "--target_runtime qnn_dlc --compute_unit npu --qnn_options default_graph_htp_precision=FLOAT16"
+}

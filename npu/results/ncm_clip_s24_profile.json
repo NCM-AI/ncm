@@ -1,0 +1,2679 @@
+{
+  "execution_summary": {
+    "estimated_inference_time": 1262,
+    "estimated_inference_peak_memory": 199917568,
+    "first_load_time": 1851015,
+    "first_load_peak_memory": 895873024,
+    "warm_load_time": 192586,
+    "warm_load_peak_memory": 207577088,
+    "compile_time": 0,
+    "compile_peak_memory": 0,
+    "compile_memory_increase_range": [
+      0,
+      0
+    ],
+    "compile_memory_peak_range": [
+      0,
+      0
+    ],
+    "first_load_memory_increase_range": [
+      561132224,
+      568582624
+    ],
+    "first_load_memory_peak_range": [
+      800141312,
+      807591712
+    ],
+    "warm_load_memory_increase_range": [
+      0,
+      25182016
+    ],
+    "warm_load_memory_peak_range": [
+      24322048,
+      184483936
+    ],
+    "inference_memory_increase_range": [
+      0,
+      16544
+    ],
+    "inference_memory_peak_range": [
+      12288,
+      158441920
+    ],
+    "all_compile_times": [],
+    "all_first_load_times": [
+      1851015
+    ],
+    "all_warm_load_times": [
+      192586
+    ],
+    "all_inference_times": [
+      1867,
+      1354,
+      1299,
+      1316,
+      1316,
+      1324,
+      1319,
+      1316,
+      1275,
+      1272,
+      1262,
+      1538,
+      1306,
+      1292,
+      1299,
+      1286,
+      1302,
+      1281,
+      1270,
+      1294
+    ]
+  },
+  "execution_detail": [
+    {
+      "name": "Input",
+      "type": "Input",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 3887
+    },
+    {
+      "name": "/Cast",
+      "type": "/Cast",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "/m/text_model/embeddings/token_embedding/Gather",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 18475
+    },
+    {
+      "name": "/m/text_model/embeddings/Add",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 10906
+    },
+    {
+      "name": "/m/text_model/encoder/layers.0/layer_norm1/LayerNormalization",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 36941
+    },
+    {
+      "name": "node_Gemm_83_2",
+      "type": "node",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "node_Reshape_85_2",
+      "type": "node",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "node_Split_4_to_slice_1",
+      "type": "node",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "/m/text_model/encoder/layers.0/self_attn/Reshape_1",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "/m/text_model/encoder/layers.0/self_attn/Transpose_2",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "node_Split_4_to_slice_0",
+      "type": "node",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "/m/text_model/encoder/layers.0/self_attn/Reshape",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "/m/text_model/encoder/layers.0/self_attn/Transpose",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 12212
+    },
+    {
+      "name": "node_MatMul_42",
+      "type": "node",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 127338
+    },
+    {
+      "name": "node_Mul_44",
+      "type": "node",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 37009
+    },
+    {
+      "name": "node_Unsqueeze_40",
+      "type": "node",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "/m/text_model/Expand_1",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 22777
+    },
+    {
+      "name": "/m/text_model/Cast",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "node_Equal_79",
+      "type": "node",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 47218
+    },
+    {
+      "name": "node_Where_81",
+      "type": "node",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 25436
+    },
+    {
+      "name": "/m/text_model/encoder/layers.0/self_attn/Add",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 565
+    },
+    {
+      "name": "/m/text_model/encoder/layers.0/self_attn/Add_1",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 1123
+    },
+    {
+      "name": "/m/text_model/encoder/layers.0/self_attn/Softmax",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 57474
+    },
+    {
+      "name": "node_Split_4_to_slice_2",
+      "type": "node",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 8427
+    },
+    {
+      "name": "/m/text_model/encoder/layers.0/self_attn/Reshape_2",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 4610
+    },
+    {
+      "name": "/m/text_model/encoder/layers.0/self_attn/Transpose_1",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "/m/text_model/encoder/layers.0/self_attn/MatMul_1",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 18228
+    },
+    {
+      "name": "/m/text_model/encoder/layers.0/self_attn/Transpose_3",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "/m/text_model/encoder/layers.0/self_attn/out_proj/MatMul/MatMulAddFusion_2",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 6259
+    },
+    {
+      "name": "gemm_output_reshape_2",
+      "type": "gemm",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "/m/text_model/encoder/layers.0/Add",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 1641
+    },
+    {
+      "name": "/m/text_model/encoder/layers.0/layer_norm2/LayerNormalization",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 16363
+    },
+    {
+      "name": "/m/text_model/encoder/layers.0/mlp/fc1/MatMul/MatMulAddFusion_2",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 53267
+    },
+    {
+      "name": "gemm_output_reshape_token_5_2",
+      "type": "gemm",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "/m/text_model/encoder/layers.0/mlp/activation_fn/Mul",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 2124
+    },
+    {
+      "name": "/m/text_model/encoder/layers.0/mlp/activation_fn/Sigmoid",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "/m/text_model/encoder/layers.0/mlp/activation_fn/Mul_1",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 115145
+    },
+    {
+      "name": "/m/text_model/encoder/layers.0/mlp/fc2/MatMul/MatMulAddFusion_2",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 35036
+    },
+    {
+      "name": "gemm_output_reshape_token_11_2",
+      "type": "gemm",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "/m/text_model/encoder/layers.0/Add_1",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 1567
+    },
+    {
+      "name": "/m/text_model/encoder/layers.1/layer_norm1/LayerNormalization",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 16209
+    },
+    {
+      "name": "node_Gemm_87_2",
+      "type": "node",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "node_Reshape_89_2",
+      "type": "node",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "node_Split_7_to_slice_1",
+      "type": "node",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "/m/text_model/encoder/layers.1/self_attn/Reshape_1",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "/m/text_model/encoder/layers.1/self_attn/Transpose_2",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "node_Split_7_to_slice_0",
+      "type": "node",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "/m/text_model/encoder/layers.1/self_attn/Reshape",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "/m/text_model/encoder/layers.1/self_attn/Transpose",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 12876
+    },
+    {
+      "name": "node_MatMul_45",
+      "type": "node",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 46503
+    },
+    {
+      "name": "node_Mul_47",
+      "type": "node",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 6005
+    },
+    {
+      "name": "/m/text_model/encoder/layers.1/self_attn/Add_1",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 841
+    },
+    {
+      "name": "/m/text_model/encoder/layers.1/self_attn/Softmax",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 17449
+    },
+    {
+      "name": "node_Split_7_to_slice_2",
+      "type": "node",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 3568
+    },
+    {
+      "name": "/m/text_model/encoder/layers.1/self_attn/Reshape_2",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 1130
+    },
+    {
+      "name": "/m/text_model/encoder/layers.1/self_attn/Transpose_1",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "/m/text_model/encoder/layers.1/self_attn/MatMul_1",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 10167
+    },
+    {
+      "name": "/m/text_model/encoder/layers.1/self_attn/Transpose_3",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "/m/text_model/encoder/layers.1/self_attn/out_proj/MatMul/MatMulAddFusion_2",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 12372
+    },
+    {
+      "name": "gemm_output_reshape_token_17_2",
+      "type": "gemm",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "/m/text_model/encoder/layers.1/Add",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 1561
+    },
+    {
+      "name": "/m/text_model/encoder/layers.1/layer_norm2/LayerNormalization",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 16455
+    },
+    {
+      "name": "/m/text_model/encoder/layers.1/mlp/fc1/MatMul/MatMulAddFusion_2",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 57403
+    },
+    {
+      "name": "gemm_output_reshape_token_23_2",
+      "type": "gemm",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "/m/text_model/encoder/layers.1/mlp/activation_fn/Mul",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "/m/text_model/encoder/layers.1/mlp/activation_fn/Sigmoid",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "/m/text_model/encoder/layers.1/mlp/activation_fn/Mul_1",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 62165
+    },
+    {
+      "name": "/m/text_model/encoder/layers.1/mlp/fc2/MatMul/MatMulAddFusion_2",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 34974
+    },
+    {
+      "name": "gemm_output_reshape_token_29_2",
+      "type": "gemm",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "/m/text_model/encoder/layers.1/Add_1",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 1606
+    },
+    {
+      "name": "/m/text_model/encoder/layers.2/layer_norm1/LayerNormalization",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 16247
+    },
+    {
+      "name": "node_Gemm_91_2",
+      "type": "node",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "node_Reshape_93_2",
+      "type": "node",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "node_Split_10_to_slice_1",
+      "type": "node",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "/m/text_model/encoder/layers.2/self_attn/Reshape_1",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "/m/text_model/encoder/layers.2/self_attn/Transpose_2",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "node_Split_10_to_slice_0",
+      "type": "node",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "/m/text_model/encoder/layers.2/self_attn/Reshape",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "/m/text_model/encoder/layers.2/self_attn/Transpose",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 12314
+    },
+    {
+      "name": "node_MatMul_48",
+      "type": "node",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 47810
+    },
+    {
+      "name": "node_Mul_50",
+      "type": "node",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 6185
+    },
+    {
+      "name": "/m/text_model/encoder/layers.2/self_attn/Add_1",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 846
+    },
+    {
+      "name": "/m/text_model/encoder/layers.2/self_attn/Softmax",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 17176
+    },
+    {
+      "name": "node_Split_10_to_slice_2",
+      "type": "node",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 3191
+    },
+    {
+      "name": "/m/text_model/encoder/layers.2/self_attn/Reshape_2",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 1102
+    },
+    {
+      "name": "/m/text_model/encoder/layers.2/self_attn/Transpose_1",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "/m/text_model/encoder/layers.2/self_attn/MatMul_1",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 10307
+    },
+    {
+      "name": "/m/text_model/encoder/layers.2/self_attn/Transpose_3",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "/m/text_model/encoder/layers.2/self_attn/out_proj/MatMul/MatMulAddFusion_2",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 12237
+    },
+    {
+      "name": "gemm_output_reshape_token_35_2",
+      "type": "gemm",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "/m/text_model/encoder/layers.2/Add",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 1568
+    },
+    {
+      "name": "/m/text_model/encoder/layers.2/layer_norm2/LayerNormalization",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 16389
+    },
+    {
+      "name": "/m/text_model/encoder/layers.2/mlp/fc1/MatMul/MatMulAddFusion_2",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 54765
+    },
+    {
+      "name": "gemm_output_reshape_token_41_2",
+      "type": "gemm",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "/m/text_model/encoder/layers.2/mlp/activation_fn/Mul",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "/m/text_model/encoder/layers.2/mlp/activation_fn/Sigmoid",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "/m/text_model/encoder/layers.2/mlp/activation_fn/Mul_1",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 62269
+    },
+    {
+      "name": "/m/text_model/encoder/layers.2/mlp/fc2/MatMul/MatMulAddFusion_2",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 35202
+    },
+    {
+      "name": "gemm_output_reshape_token_47_2",
+      "type": "gemm",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "/m/text_model/encoder/layers.2/Add_1",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 1583
+    },
+    {
+      "name": "/m/text_model/encoder/layers.3/layer_norm1/LayerNormalization",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 16362
+    },
+    {
+      "name": "node_Gemm_95_2",
+      "type": "node",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "node_Reshape_97_2",
+      "type": "node",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "node_Split_13_to_slice_1",
+      "type": "node",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "/m/text_model/encoder/layers.3/self_attn/Reshape_1",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "/m/text_model/encoder/layers.3/self_attn/Transpose_2",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "node_Split_13_to_slice_0",
+      "type": "node",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "/m/text_model/encoder/layers.3/self_attn/Reshape",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "/m/text_model/encoder/layers.3/self_attn/Transpose",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 12122
+    },
+    {
+      "name": "node_MatMul_51",
+      "type": "node",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 46982
+    },
+    {
+      "name": "node_Mul_53",
+      "type": "node",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 6209
+    },
+    {
+      "name": "/m/text_model/encoder/layers.3/self_attn/Add_1",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 853
+    },
+    {
+      "name": "/m/text_model/encoder/layers.3/self_attn/Softmax",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 17494
+    },
+    {
+      "name": "node_Split_13_to_slice_2",
+      "type": "node",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 3636
+    },
+    {
+      "name": "/m/text_model/encoder/layers.3/self_attn/Reshape_2",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 1107
+    },
+    {
+      "name": "/m/text_model/encoder/layers.3/self_attn/Transpose_1",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "/m/text_model/encoder/layers.3/self_attn/MatMul_1",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 10532
+    },
+    {
+      "name": "/m/text_model/encoder/layers.3/self_attn/Transpose_3",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "/m/text_model/encoder/layers.3/self_attn/out_proj/MatMul/MatMulAddFusion_2",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 11850
+    },
+    {
+      "name": "gemm_output_reshape_token_53_2",
+      "type": "gemm",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "/m/text_model/encoder/layers.3/Add",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 1580
+    },
+    {
+      "name": "/m/text_model/encoder/layers.3/layer_norm2/LayerNormalization",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 16440
+    },
+    {
+      "name": "/m/text_model/encoder/layers.3/mlp/fc1/MatMul/MatMulAddFusion_2",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 56044
+    },
+    {
+      "name": "gemm_output_reshape_token_59_2",
+      "type": "gemm",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "/m/text_model/encoder/layers.3/mlp/activation_fn/Mul",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "/m/text_model/encoder/layers.3/mlp/activation_fn/Sigmoid",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "/m/text_model/encoder/layers.3/mlp/activation_fn/Mul_1",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 66697
+    },
+    {
+      "name": "/m/text_model/encoder/layers.3/mlp/fc2/MatMul/MatMulAddFusion_2",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 35361
+    },
+    {
+      "name": "gemm_output_reshape_token_65_2",
+      "type": "gemm",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "/m/text_model/encoder/layers.3/Add_1",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 1555
+    },
+    {
+      "name": "/m/text_model/encoder/layers.4/layer_norm1/LayerNormalization",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 16173
+    },
+    {
+      "name": "node_Gemm_99_2",
+      "type": "node",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "node_Reshape_101_2",
+      "type": "node",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "node_Split_16_to_slice_1",
+      "type": "node",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "/m/text_model/encoder/layers.4/self_attn/Reshape_1",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "/m/text_model/encoder/layers.4/self_attn/Transpose_2",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "node_Split_16_to_slice_0",
+      "type": "node",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "/m/text_model/encoder/layers.4/self_attn/Reshape",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "/m/text_model/encoder/layers.4/self_attn/Transpose",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 12049
+    },
+    {
+      "name": "node_MatMul_54",
+      "type": "node",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 47625
+    },
+    {
+      "name": "node_Mul_56",
+      "type": "node",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 5879
+    },
+    {
+      "name": "/m/text_model/encoder/layers.4/self_attn/Add_1",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 850
+    },
+    {
+      "name": "/m/text_model/encoder/layers.4/self_attn/Softmax",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 17330
+    },
+    {
+      "name": "node_Split_16_to_slice_2",
+      "type": "node",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 3169
+    },
+    {
+      "name": "/m/text_model/encoder/layers.4/self_attn/Reshape_2",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 1081
+    },
+    {
+      "name": "/m/text_model/encoder/layers.4/self_attn/Transpose_1",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "/m/text_model/encoder/layers.4/self_attn/MatMul_1",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 10261
+    },
+    {
+      "name": "/m/text_model/encoder/layers.4/self_attn/Transpose_3",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "/m/text_model/encoder/layers.4/self_attn/out_proj/MatMul/MatMulAddFusion_2",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 12997
+    },
+    {
+      "name": "gemm_output_reshape_token_71_2",
+      "type": "gemm",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "/m/text_model/encoder/layers.4/Add",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 1571
+    },
+    {
+      "name": "/m/text_model/encoder/layers.4/layer_norm2/LayerNormalization",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 16357
+    },
+    {
+      "name": "/m/text_model/encoder/layers.4/mlp/fc1/MatMul/MatMulAddFusion_2",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 54477
+    },
+    {
+      "name": "gemm_output_reshape_token_77_2",
+      "type": "gemm",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "/m/text_model/encoder/layers.4/mlp/activation_fn/Mul",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "/m/text_model/encoder/layers.4/mlp/activation_fn/Sigmoid",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "/m/text_model/encoder/layers.4/mlp/activation_fn/Mul_1",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 68886
+    },
+    {
+      "name": "/m/text_model/encoder/layers.4/mlp/fc2/MatMul/MatMulAddFusion_2",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 35212
+    },
+    {
+      "name": "gemm_output_reshape_token_83_2",
+      "type": "gemm",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "/m/text_model/encoder/layers.4/Add_1",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 1584
+    },
+    {
+      "name": "/m/text_model/encoder/layers.5/layer_norm1/LayerNormalization",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 16405
+    },
+    {
+      "name": "node_Gemm_103_2",
+      "type": "node",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "node_Reshape_105_2",
+      "type": "node",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "node_Split_19_to_slice_1",
+      "type": "node",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "/m/text_model/encoder/layers.5/self_attn/Reshape_1",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "/m/text_model/encoder/layers.5/self_attn/Transpose_2",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "node_Split_19_to_slice_0",
+      "type": "node",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "/m/text_model/encoder/layers.5/self_attn/Reshape",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "/m/text_model/encoder/layers.5/self_attn/Transpose",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 12424
+    },
+    {
+      "name": "node_MatMul_57",
+      "type": "node",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 47783
+    },
+    {
+      "name": "node_Mul_59",
+      "type": "node",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 6046
+    },
+    {
+      "name": "/m/text_model/encoder/layers.5/self_attn/Add_1",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 853
+    },
+    {
+      "name": "/m/text_model/encoder/layers.5/self_attn/Softmax",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 17438
+    },
+    {
+      "name": "node_Split_19_to_slice_2",
+      "type": "node",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 3216
+    },
+    {
+      "name": "/m/text_model/encoder/layers.5/self_attn/Reshape_2",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 1143
+    },
+    {
+      "name": "/m/text_model/encoder/layers.5/self_attn/Transpose_1",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "/m/text_model/encoder/layers.5/self_attn/MatMul_1",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 10468
+    },
+    {
+      "name": "/m/text_model/encoder/layers.5/self_attn/Transpose_3",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "/m/text_model/encoder/layers.5/self_attn/out_proj/MatMul/MatMulAddFusion_2",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 12296
+    },
+    {
+      "name": "gemm_output_reshape_token_89_2",
+      "type": "gemm",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "/m/text_model/encoder/layers.5/Add",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 1571
+    },
+    {
+      "name": "/m/text_model/encoder/layers.5/layer_norm2/LayerNormalization",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 16415
+    },
+    {
+      "name": "/m/text_model/encoder/layers.5/mlp/fc1/MatMul/MatMulAddFusion_2",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 54912
+    },
+    {
+      "name": "gemm_output_reshape_token_95_2",
+      "type": "gemm",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "/m/text_model/encoder/layers.5/mlp/activation_fn/Mul",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "/m/text_model/encoder/layers.5/mlp/activation_fn/Sigmoid",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "/m/text_model/encoder/layers.5/mlp/activation_fn/Mul_1",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 65639
+    },
+    {
+      "name": "/m/text_model/encoder/layers.5/mlp/fc2/MatMul/MatMulAddFusion_2",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 36315
+    },
+    {
+      "name": "gemm_output_reshape_token_101_2",
+      "type": "gemm",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "/m/text_model/encoder/layers.5/Add_1",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 2081
+    },
+    {
+      "name": "/m/text_model/encoder/layers.6/layer_norm1/LayerNormalization",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 16212
+    },
+    {
+      "name": "node_Gemm_107_2",
+      "type": "node",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "node_Reshape_109_2",
+      "type": "node",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "node_Split_22_to_slice_1",
+      "type": "node",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "/m/text_model/encoder/layers.6/self_attn/Reshape_1",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "/m/text_model/encoder/layers.6/self_attn/Transpose_2",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "node_Split_22_to_slice_0",
+      "type": "node",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "/m/text_model/encoder/layers.6/self_attn/Reshape",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "/m/text_model/encoder/layers.6/self_attn/Transpose",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 12606
+    },
+    {
+      "name": "node_MatMul_60",
+      "type": "node",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 48115
+    },
+    {
+      "name": "node_Mul_62",
+      "type": "node",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 5974
+    },
+    {
+      "name": "/m/text_model/encoder/layers.6/self_attn/Add_1",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 1562
+    },
+    {
+      "name": "/m/text_model/encoder/layers.6/self_attn/Softmax",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 17397
+    },
+    {
+      "name": "node_Split_22_to_slice_2",
+      "type": "node",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 3211
+    },
+    {
+      "name": "/m/text_model/encoder/layers.6/self_attn/Reshape_2",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 1141
+    },
+    {
+      "name": "/m/text_model/encoder/layers.6/self_attn/Transpose_1",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "/m/text_model/encoder/layers.6/self_attn/MatMul_1",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 10440
+    },
+    {
+      "name": "/m/text_model/encoder/layers.6/self_attn/Transpose_3",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "/m/text_model/encoder/layers.6/self_attn/out_proj/MatMul/MatMulAddFusion_2",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 11665
+    },
+    {
+      "name": "gemm_output_reshape_token_107_2",
+      "type": "gemm",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "/m/text_model/encoder/layers.6/Add",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 1606
+    },
+    {
+      "name": "/m/text_model/encoder/layers.6/layer_norm2/LayerNormalization",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 16332
+    },
+    {
+      "name": "/m/text_model/encoder/layers.6/mlp/fc1/MatMul/MatMulAddFusion_2",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 56925
+    },
+    {
+      "name": "gemm_output_reshape_token_113_2",
+      "type": "gemm",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "/m/text_model/encoder/layers.6/mlp/activation_fn/Mul",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "/m/text_model/encoder/layers.6/mlp/activation_fn/Sigmoid",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "/m/text_model/encoder/layers.6/mlp/activation_fn/Mul_1",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 63640
+    },
+    {
+      "name": "/m/text_model/encoder/layers.6/mlp/fc2/MatMul/MatMulAddFusion_2",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 36470
+    },
+    {
+      "name": "gemm_output_reshape_token_119_2",
+      "type": "gemm",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "/m/text_model/encoder/layers.6/Add_1",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 1684
+    },
+    {
+      "name": "/m/text_model/encoder/layers.7/layer_norm1/LayerNormalization",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 16329
+    },
+    {
+      "name": "node_Gemm_111_2",
+      "type": "node",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "node_Reshape_113_2",
+      "type": "node",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "node_Split_25_to_slice_1",
+      "type": "node",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "/m/text_model/encoder/layers.7/self_attn/Reshape_1",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "/m/text_model/encoder/layers.7/self_attn/Transpose_2",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "node_Split_25_to_slice_0",
+      "type": "node",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "/m/text_model/encoder/layers.7/self_attn/Reshape",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "/m/text_model/encoder/layers.7/self_attn/Transpose",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 12125
+    },
+    {
+      "name": "node_MatMul_63",
+      "type": "node",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 48081
+    },
+    {
+      "name": "node_Mul_65",
+      "type": "node",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 6132
+    },
+    {
+      "name": "/m/text_model/encoder/layers.7/self_attn/Add_1",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 835
+    },
+    {
+      "name": "/m/text_model/encoder/layers.7/self_attn/Softmax",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 17459
+    },
+    {
+      "name": "node_Split_25_to_slice_2",
+      "type": "node",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 3166
+    },
+    {
+      "name": "/m/text_model/encoder/layers.7/self_attn/Reshape_2",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 1029
+    },
+    {
+      "name": "/m/text_model/encoder/layers.7/self_attn/Transpose_1",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "/m/text_model/encoder/layers.7/self_attn/MatMul_1",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 10229
+    },
+    {
+      "name": "/m/text_model/encoder/layers.7/self_attn/Transpose_3",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "/m/text_model/encoder/layers.7/self_attn/out_proj/MatMul/MatMulAddFusion_2",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 12445
+    },
+    {
+      "name": "gemm_output_reshape_token_125_2",
+      "type": "gemm",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "/m/text_model/encoder/layers.7/Add",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 1623
+    },
+    {
+      "name": "/m/text_model/encoder/layers.7/layer_norm2/LayerNormalization",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 16353
+    },
+    {
+      "name": "/m/text_model/encoder/layers.7/mlp/fc1/MatMul/MatMulAddFusion_2",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 56469
+    },
+    {
+      "name": "gemm_output_reshape_token_131_2",
+      "type": "gemm",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "/m/text_model/encoder/layers.7/mlp/activation_fn/Mul",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "/m/text_model/encoder/layers.7/mlp/activation_fn/Sigmoid",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "/m/text_model/encoder/layers.7/mlp/activation_fn/Mul_1",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 61767
+    },
+    {
+      "name": "/m/text_model/encoder/layers.7/mlp/fc2/MatMul/MatMulAddFusion_2",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 36347
+    },
+    {
+      "name": "gemm_output_reshape_token_137_2",
+      "type": "gemm",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "/m/text_model/encoder/layers.7/Add_1",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 1670
+    },
+    {
+      "name": "/m/text_model/encoder/layers.8/layer_norm1/LayerNormalization",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 16543
+    },
+    {
+      "name": "node_Gemm_115_2",
+      "type": "node",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "node_Reshape_117_2",
+      "type": "node",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "node_Split_28_to_slice_1",
+      "type": "node",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "/m/text_model/encoder/layers.8/self_attn/Reshape_1",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "/m/text_model/encoder/layers.8/self_attn/Transpose_2",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "node_Split_28_to_slice_0",
+      "type": "node",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "/m/text_model/encoder/layers.8/self_attn/Reshape",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "/m/text_model/encoder/layers.8/self_attn/Transpose",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 12282
+    },
+    {
+      "name": "node_MatMul_66",
+      "type": "node",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 48335
+    },
+    {
+      "name": "node_Mul_68",
+      "type": "node",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 5980
+    },
+    {
+      "name": "/m/text_model/encoder/layers.8/self_attn/Add_1",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 876
+    },
+    {
+      "name": "/m/text_model/encoder/layers.8/self_attn/Softmax",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 17503
+    },
+    {
+      "name": "node_Split_28_to_slice_2",
+      "type": "node",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 3218
+    },
+    {
+      "name": "/m/text_model/encoder/layers.8/self_attn/Reshape_2",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 1104
+    },
+    {
+      "name": "/m/text_model/encoder/layers.8/self_attn/Transpose_1",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "/m/text_model/encoder/layers.8/self_attn/MatMul_1",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 10493
+    },
+    {
+      "name": "/m/text_model/encoder/layers.8/self_attn/Transpose_3",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "/m/text_model/encoder/layers.8/self_attn/out_proj/MatMul/MatMulAddFusion_2",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 11881
+    },
+    {
+      "name": "gemm_output_reshape_token_143_2",
+      "type": "gemm",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "/m/text_model/encoder/layers.8/Add",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 1602
+    },
+    {
+      "name": "/m/text_model/encoder/layers.8/layer_norm2/LayerNormalization",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 16653
+    },
+    {
+      "name": "/m/text_model/encoder/layers.8/mlp/fc1/MatMul/MatMulAddFusion_2",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 50767
+    },
+    {
+      "name": "gemm_output_reshape_token_149_2",
+      "type": "gemm",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "/m/text_model/encoder/layers.8/mlp/activation_fn/Mul",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "/m/text_model/encoder/layers.8/mlp/activation_fn/Sigmoid",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "/m/text_model/encoder/layers.8/mlp/activation_fn/Mul_1",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 62167
+    },
+    {
+      "name": "/m/text_model/encoder/layers.8/mlp/fc2/MatMul/MatMulAddFusion_2",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 36089
+    },
+    {
+      "name": "gemm_output_reshape_token_155_2",
+      "type": "gemm",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "/m/text_model/encoder/layers.8/Add_1",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 1612
+    },
+    {
+      "name": "/m/text_model/encoder/layers.9/layer_norm1/LayerNormalization",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 16497
+    },
+    {
+      "name": "node_Gemm_119_2",
+      "type": "node",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "node_Reshape_121_2",
+      "type": "node",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "node_Split_31_to_slice_1",
+      "type": "node",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "/m/text_model/encoder/layers.9/self_attn/Reshape_1",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "/m/text_model/encoder/layers.9/self_attn/Transpose_2",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "node_Split_31_to_slice_0",
+      "type": "node",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "/m/text_model/encoder/layers.9/self_attn/Reshape",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "/m/text_model/encoder/layers.9/self_attn/Transpose",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 12318
+    },
+    {
+      "name": "node_MatMul_69",
+      "type": "node",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 48622
+    },
+    {
+      "name": "node_Mul_71",
+      "type": "node",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 6101
+    },
+    {
+      "name": "/m/text_model/encoder/layers.9/self_attn/Add_1",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 837
+    },
+    {
+      "name": "/m/text_model/encoder/layers.9/self_attn/Softmax",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 17860
+    },
+    {
+      "name": "node_Split_31_to_slice_2",
+      "type": "node",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 3218
+    },
+    {
+      "name": "/m/text_model/encoder/layers.9/self_attn/Reshape_2",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 1117
+    },
+    {
+      "name": "/m/text_model/encoder/layers.9/self_attn/Transpose_1",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "/m/text_model/encoder/layers.9/self_attn/MatMul_1",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 10466
+    },
+    {
+      "name": "/m/text_model/encoder/layers.9/self_attn/Transpose_3",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "/m/text_model/encoder/layers.9/self_attn/out_proj/MatMul/MatMulAddFusion_2",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 11727
+    },
+    {
+      "name": "gemm_output_reshape_token_161_2",
+      "type": "gemm",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "/m/text_model/encoder/layers.9/Add",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 1573
+    },
+    {
+      "name": "/m/text_model/encoder/layers.9/layer_norm2/LayerNormalization",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 16495
+    },
+    {
+      "name": "/m/text_model/encoder/layers.9/mlp/fc1/MatMul/MatMulAddFusion_2",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 55158
+    },
+    {
+      "name": "gemm_output_reshape_token_167_2",
+      "type": "gemm",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "/m/text_model/encoder/layers.9/mlp/activation_fn/Mul",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "/m/text_model/encoder/layers.9/mlp/activation_fn/Sigmoid",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "/m/text_model/encoder/layers.9/mlp/activation_fn/Mul_1",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 61555
+    },
+    {
+      "name": "/m/text_model/encoder/layers.9/mlp/fc2/MatMul/MatMulAddFusion_2",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 37563
+    },
+    {
+      "name": "gemm_output_reshape_token_173_2",
+      "type": "gemm",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "/m/text_model/encoder/layers.9/Add_1",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 1617
+    },
+    {
+      "name": "/m/text_model/encoder/layers.10/layer_norm1/LayerNormalization",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 16248
+    },
+    {
+      "name": "node_Gemm_123_2",
+      "type": "node",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "node_Reshape_125_2",
+      "type": "node",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "node_Split_34_to_slice_1",
+      "type": "node",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "/m/text_model/encoder/layers.10/self_attn/Reshape_1",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "/m/text_model/encoder/layers.10/self_attn/Transpose_2",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "node_Split_34_to_slice_0",
+      "type": "node",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "/m/text_model/encoder/layers.10/self_attn/Reshape",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "/m/text_model/encoder/layers.10/self_attn/Transpose",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 12323
+    },
+    {
+      "name": "node_MatMul_72",
+      "type": "node",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 50022
+    },
+    {
+      "name": "node_Mul_74",
+      "type": "node",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 6835
+    },
+    {
+      "name": "/m/text_model/encoder/layers.10/self_attn/Add_1",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 1316
+    },
+    {
+      "name": "/m/text_model/encoder/layers.10/self_attn/Softmax",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 17333
+    },
+    {
+      "name": "node_Split_34_to_slice_2",
+      "type": "node",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 4110
+    },
+    {
+      "name": "/m/text_model/encoder/layers.10/self_attn/Reshape_2",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 1125
+    },
+    {
+      "name": "/m/text_model/encoder/layers.10/self_attn/Transpose_1",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "/m/text_model/encoder/layers.10/self_attn/MatMul_1",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 10290
+    },
+    {
+      "name": "/m/text_model/encoder/layers.10/self_attn/Transpose_3",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "/m/text_model/encoder/layers.10/self_attn/out_proj/MatMul/MatMulAddFusion_2",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 10842
+    },
+    {
+      "name": "gemm_output_reshape_token_179_2",
+      "type": "gemm",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "/m/text_model/encoder/layers.10/Add",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 2065
+    },
+    {
+      "name": "/m/text_model/encoder/layers.10/layer_norm2/LayerNormalization",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 16408
+    },
+    {
+      "name": "/m/text_model/encoder/layers.10/mlp/fc1/MatMul/MatMulAddFusion_2",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 54704
+    },
+    {
+      "name": "gemm_output_reshape_token_185_2",
+      "type": "gemm",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "/m/text_model/encoder/layers.10/mlp/activation_fn/Mul",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "/m/text_model/encoder/layers.10/mlp/activation_fn/Sigmoid",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "/m/text_model/encoder/layers.10/mlp/activation_fn/Mul_1",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 62091
+    },
+    {
+      "name": "/m/text_model/encoder/layers.10/mlp/fc2/MatMul/MatMulAddFusion_2",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 39492
+    },
+    {
+      "name": "gemm_output_reshape_token_191_2",
+      "type": "gemm",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "/m/text_model/encoder/layers.10/Add_1",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 1581
+    },
+    {
+      "name": "/m/text_model/encoder/layers.11/layer_norm1/LayerNormalization",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 16350
+    },
+    {
+      "name": "node_Gemm_127_2",
+      "type": "node",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "node_Reshape_129_2",
+      "type": "node",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "node_Split_37_to_slice_1",
+      "type": "node",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "/m/text_model/encoder/layers.11/self_attn/Reshape_1",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "/m/text_model/encoder/layers.11/self_attn/Transpose_2",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "node_Split_37_to_slice_0",
+      "type": "node",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "/m/text_model/encoder/layers.11/self_attn/Reshape",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "/m/text_model/encoder/layers.11/self_attn/Transpose",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 12641
+    },
+    {
+      "name": "node_MatMul_75",
+      "type": "node",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 50183
+    },
+    {
+      "name": "node_Mul_77",
+      "type": "node",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 5996
+    },
+    {
+      "name": "/m/text_model/encoder/layers.11/self_attn/Add_1",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 859
+    },
+    {
+      "name": "/m/text_model/encoder/layers.11/self_attn/Softmax",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 17714
+    },
+    {
+      "name": "node_Split_37_to_slice_2",
+      "type": "node",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 3633
+    },
+    {
+      "name": "/m/text_model/encoder/layers.11/self_attn/Reshape_2",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 1077
+    },
+    {
+      "name": "/m/text_model/encoder/layers.11/self_attn/Transpose_1",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "/m/text_model/encoder/layers.11/self_attn/MatMul_1",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 10130
+    },
+    {
+      "name": "/m/text_model/encoder/layers.11/self_attn/Transpose_3",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "/m/text_model/encoder/layers.11/self_attn/out_proj/MatMul/MatMulAddFusion_2",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 12331
+    },
+    {
+      "name": "gemm_output_reshape_token_197_2",
+      "type": "gemm",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "/m/text_model/encoder/layers.11/Add",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 1601
+    },
+    {
+      "name": "/m/text_model/encoder/layers.11/layer_norm2/LayerNormalization",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 16362
+    },
+    {
+      "name": "/m/text_model/encoder/layers.11/mlp/fc1/MatMul/MatMulAddFusion_2",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 55360
+    },
+    {
+      "name": "gemm_output_reshape_token_203_2",
+      "type": "gemm",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "/m/text_model/encoder/layers.11/mlp/activation_fn/Mul",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "/m/text_model/encoder/layers.11/mlp/activation_fn/Sigmoid",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "/m/text_model/encoder/layers.11/mlp/activation_fn/Mul_1",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 61978
+    },
+    {
+      "name": "/m/text_model/encoder/layers.11/mlp/fc2/MatMul/MatMulAddFusion_2",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 41419
+    },
+    {
+      "name": "gemm_output_reshape_token_209_2",
+      "type": "gemm",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 0
+    },
+    {
+      "name": "/m/text_model/encoder/layers.11/Add_1",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 1566
+    },
+    {
+      "name": "/m/text_model/final_layer_norm/LayerNormalization",
+      "type": "/m/text",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 43611
+    },
+    {
+      "name": "Output",
+      "type": "Output",
+      "compute_unit": "NPU",
+      "execution_time": 0,
+      "execution_cycles": 3833
+    }
+  ]
+}
