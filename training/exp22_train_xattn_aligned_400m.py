@@ -68,12 +68,12 @@ def _dl(args):
 
 
 def load_data(tok, cache_dir, limit=0, prefixes=("aligned", "aligned2m"), tag="2m",
-              repo=TEXT, short_frac=0.0, with_short=False):
+              repo=TEXT, short_frac=0.0, with_short=False, cache_mmap=False):
     """Carrega (codes uint8 [N,5461], toks fp16 [N,16,512]) ou (..., toks_s) se with_short.
 
     Cache = `codes_<tag>.npy`, `toks_<tag>.npy`, `toks_s_<tag>.npy` (feito por
-    `cloud/quad_bootstrap_cache.py` com memmap). Quando existe, le com mmap_mode='r'
-    (startup em segundos, sem carregar 20+ GB na RAM).
+    `cloud/quad_bootstrap_cache.py`). Cache combinado: le sequencial (~185 MB/s no JFS)
+    para RAM por default (batch random e' instantaneo; mmap random no JFS e' ~0.8s/batch!).
     """
     need_s = short_frac > 0 or with_short
     cpath = os.path.join(cache_dir, "codes_%s.npy" % tag)
@@ -81,10 +81,12 @@ def load_data(tok, cache_dir, limit=0, prefixes=("aligned", "aligned2m"), tag="2
     spath = os.path.join(cache_dir, "toks_s_%s.npy" % tag)
     if os.path.exists(cpath) and os.path.exists(tpath) and (not need_s or os.path.exists(spath)):
         t0 = time.time()
-        codes = np.load(cpath, mmap_mode="r")
-        toks = np.load(tpath, mmap_mode="r")
-        toks_s = np.load(spath, mmap_mode="r") if need_s else None
-        log("cache(mmap)", codes.shape, toks.shape, "short" if toks_s is not None else "", "%.1fs" % (time.time() - t0))
+        mm = "r" if cache_mmap else None
+        codes = np.load(cpath, mmap_mode=mm)
+        toks = np.load(tpath, mmap_mode=mm)
+        toks_s = np.load(spath, mmap_mode=mm) if need_s else None
+        log("cache(%s)" % ("mmap" if cache_mmap else "ram"), codes.shape, toks.shape,
+            "short" if toks_s is not None else "", "%.1fs" % (time.time() - t0))
         if with_short:
             return codes, toks, toks_s
         return codes, toks
@@ -139,11 +141,6 @@ def load_data(tok, cache_dir, limit=0, prefixes=("aligned", "aligned2m"), tag="2
             mS[:] = toks_s
             mS.flush()
             del mS
-        del codes, toks
-        codes = np.load(cpath, mmap_mode="r")
-        toks = np.load(tpath, mmap_mode="r")
-        if need_s:
-            toks_s = np.load(spath, mmap_mode="r")
     except Exception as e:
         log("cache-write", str(e)[:80])
     if with_short:
@@ -282,6 +279,8 @@ def main():
     ap.add_argument("--data-repo", default=TEXT)
     ap.add_argument("--short-frac", type=float, default=0.0,
                     help="fração de amostras com prompt curto (tokens_s, 4 palavras)")
+    ap.add_argument("--cache-mmap", type=int, default=0,
+                    help="1=le cache com mmap (lento p/ random no JFS); 0=RAM (default)")
     ap.add_argument("--log-every", type=int, default=50)
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--no-hf", type=int, default=0)
@@ -312,7 +311,7 @@ def main():
     codes, toks, toks_s = load_data(tok, a.cache_dir, a.limit,
                                     tuple(x.strip() for x in a.data_prefixes.split(",") if x.strip()),
                                     a.cache_tag, repo=a.data_repo, short_frac=a.short_frac,
-                                    with_short=True)
+                                    with_short=True, cache_mmap=bool(a.cache_mmap))
     log("data loaded", codes.shape, "short_frac", a.short_frac,
         "toks_s", None if toks_s is None else toks_s.shape)
 
