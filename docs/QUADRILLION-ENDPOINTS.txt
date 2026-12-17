@@ -238,3 +238,21 @@
   Medir por escala (GPU/T4/CPU): NCM_DEV=cuda python exp/eval_scales.py --ckpt <ckpt>
       --cache-dir cache --cache-tag general --short-frac 0.5 --n 64 --bs 4 --out eval.json
 ================================================================================
+
+## 6. CONTAS (TXT persistente) E CALCULO 1B
+- Contas salvas em cloud/QUAD_ACCOUNTS.txt (gitignored):
+    nome | session_token | workspace_id | criado_em | reset_em | notas
+  O saldo free (US$4) RESETA toda semana (coluna reset_em) -> contas sao reutilizaveis.
+  Se o session_token expirar (~30 dias), rodar de novo:
+    python cloud/quad_api.py add <nome> "<session_token_novo>"
+- Calculo 1B (d1536 nl28 nh16 tc_nl24 = 1.030B) para ~1.5M imagens (detalhe em
+  docs/PLAN-1B-ACCOUNTS.md): 1B ~1.87x FLOPs/amostra do 533M (medido 4.4 samp/s @bs8)
+  -> ~2.35 samp/s na A100 (1.84-3.11). 1 epoca = 177 h (227 h cons / 134 h otim);
+  0.5 epoca = 88.5 h (113.5 / 67.1). Cada conta free = 4/2.84 = 1.41 h brutas
+  (~1.25 h uteis com overhead). Contas p/ 0.5 epoca: ~71 (central), 54-91 (faixa);
+  1 epoca: ~142 (107-182). 0.25 epoca: ~35 (27-45). Com N contas: ~N*1.25h/semana
+  (ex.: 20 contas = ~25 h/semana -> 0.5 epoca em ~3.5 semanas).
+- Dataset 1.5M: cache general ~57 GB no workspace (bootstrap streaming apaga HF cache),
+  RAM 31 GB < 57 GB -> trainer auto mmap + prefetch (--prefetch 1). Para refazer o cache
+  quando o dataset crescer: quad_train.py setup <conta> --which general --refresh --wait
+  (ou run ... --refresh).
