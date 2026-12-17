@@ -300,6 +300,9 @@ def launch_cmd_trainer(acc, gid, P, args, preset_name, bs, accum, save_every, ta
         "--max-minutes %.1f" % train_min,
         "--save-dir ckpt --out %s" % P["out"],
         "--min-free-gb 0 --fused 1 --prefetch 1 --cache-mmap 1",
+        "--compile %s --fastpath %d --fast2 %d --sdpa %s" % (
+            getattr(args, "compile", "off"), getattr(args, "fastpath", 0),
+            getattr(args, "fast2", 0), getattr(args, "sdpa", "auto")),
         resume_flag,
     ]
     trainer = " ".join(parts)
@@ -388,6 +391,12 @@ def main():
     ap.add_argument("--max-minutes", type=float, default=0.0)
     ap.add_argument("--use-running", action="store_true")
     ap.add_argument("--restart", action="store_true")
+    ap.add_argument("--compile", default="off",
+                    choices=["off", "default", "reduce-overhead", "max-autotune",
+                             "max-autotune-no-cudagraphs"])
+    ap.add_argument("--fastpath", type=int, default=0)
+    ap.add_argument("--fast2", type=int, default=0)
+    ap.add_argument("--sdpa", default="auto", choices=["auto", "flash", "mem_eff", "math", "cudnn"])
     a = ap.parse_args()
     if a.action == "accounts":
         for n in list_accounts():
