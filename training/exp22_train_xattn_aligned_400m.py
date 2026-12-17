@@ -24,9 +24,12 @@ import os
 import sys
 import time
 
-# --- env ROCm ANTES de importar torch (nao altera a matematica) ---------------
+# --- env ROCm/CUDA ANTES de importar torch (nao altera a matematica) -----------
 os.environ.setdefault("HIRES_DOWN", "8")
 os.environ.setdefault("PYTORCH_HIP_ALLOC_CONF", "expandable_segments:True")
+os.environ.setdefault("PYTORCH_CUDA_ALLOC_CONF", "expandable_segments:True")
+os.environ.setdefault("TORCHINDUCTOR_CACHE_DIR",
+                      os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "inductor_cache"))
 os.environ.setdefault("MIOPEN_FIND_MODE", "FAST")
 os.environ.setdefault("TORCH_BLAS_PREFER_HIPBLASLT", "1")
 os.environ.setdefault("HIP_FORCE_DEV_KERNARG", "1")
@@ -273,7 +276,14 @@ def main():
     ap.add_argument("--text-drop", type=float, default=0.0,
                     help="fração de amostras com texto zerado (habilita CFG na geração)")
     ap.add_argument("--compile", default="off",
-                    choices=["off", "default", "reduce-overhead", "max-autotune"])
+                    choices=["off", "default", "reduce-overhead", "max-autotune",
+                             "max-autotune-no-cudagraphs"])
+    ap.add_argument("--fastpath", type=int, default=0,
+                    help="1=usa opt/ncm_fastpath.loss_fn_fast (mesma matematica, menos overhead)")
+    ap.add_argument("--fast2", type=int, default=0,
+                    help="1=usa opt/ncm_fastpath2.loss_fn_fast2 (prefixo 1x; exige --fastpath 1)")
+    ap.add_argument("--sdpa", default="auto", choices=["auto", "flash", "mem_eff", "math", "cudnn"],
+                    help="forca backend SDPA (testar por shape na A100)")
     ap.add_argument("--fused", type=int, nargs="?", const=1, default=1)
     ap.add_argument("--matmul-high", type=int, nargs="?", const=1, default=1)
     ap.add_argument("--cache-dir", default=os.path.join(ROOT, "cache"))
@@ -380,16 +390,52 @@ def main():
     opt = torch.optim.AdamW(ps, lr=a.lr, betas=(0.9, 0.95), weight_decay=0.01,
                             fused=bool(a.fused))
     from functools import partial
-    fn, how = maybe_compile(partial(E6.loss_fn, scale_weight=a.scale_weight), a.compile)
+    base_fn = partial(E6.loss_fn, scale_weight=a.scale_weight)
+    if a.fastpath or a.fast2:
+        sys.path.insert(0, os.path.join(ROOT, "opt"))
+        try:
+            if a.fast2:
+                import ncm_fastpath2 as NF2
+                base_fn = partial(NF2.loss_fn_fast2, scale_weight=a.scale_weight)
+                log("loss_fn: fast2 (ncm_fastpath2)")
+            else:
+                import ncm_fastpath as NF
+                base_fn = partial(NF.loss_fn_fast, scale_weight=a.scale_weight)
+                log("loss_fn: fast (ncm_fastpath)")
+        except Exception as e:
+            log("fastpath import falhou (%s) -> E6" % str(e)[:120])
+    fn, how = maybe_compile(base_fn, a.compile)
 
     # --- precisao: bf16 (default) / fp16+GradScaler (T4/V100) / fp32 ----------
-    from contextlib import nullcontext
+    from contextlib import nullcontext, contextmanager
     _amp_dtype = {"bf16": torch.bfloat16, "fp16": torch.float16, "fp32": None}[a.amp]
     _use_scaler = (a.amp == "fp16")
     scaler = torch.amp.GradScaler("cuda", enabled=_use_scaler)
 
     def amp_ctx():
         return torch.autocast("cuda", dtype=_amp_dtype) if _amp_dtype is not None else nullcontext()
+
+    def sdpa_ctx():
+        if a.sdpa in ("auto", ""):
+            return nullcontext()
+        try:
+            from torch.nn.attention import sdpa_kernel, SDPBackend
+            m = {"flash": SDPBackend.FLASH_ATTENTION,
+                 "mem_eff": SDPBackend.EFFICIENT_ATTENTION,
+                 "math": SDPBackend.MATH}
+            if hasattr(SDPBackend, "CUDNN_ATTENTION"):
+                m["cudnn"] = SDPBackend.CUDNN_ATTENTION
+            if a.sdpa in m:
+                return sdpa_kernel([m[a.sdpa]])
+        except Exception as e:
+            log("sdpa_ctx falhou (%s) -> auto" % str(e)[:80])
+        return nullcontext()
+
+    @contextmanager
+    def run_ctx():
+        with sdpa_ctx():
+            with amp_ctx():
+                yield
 
     def _backward(loss):
         (scaler.scale(loss) if _use_scaler else loss).backward()
@@ -404,23 +450,43 @@ def main():
         else:
             opt.step()
 
-    log("opt fused=%s compile=%s amp=%s bs=%d accum=%d lr=%g"
-        % (bool(a.fused), how, a.amp, a.bs, a.accum, a.lr))
+    n_params = n_tx + n_tc
+    try:
+        sys.path.insert(0, os.path.join(ROOT, "opt"))
+        import ncm_fastpath as _NFm
+        _fl = _NFm.flops_per_sample(a.d, a.nl, a.tc_nl, a.nh)["train_tflop"]
+    except Exception:
+        _fl = 52.57 if n_params > 700e6 else 27.78
+    log("opt fused=%s compile=%s fastpath=%d fast2=%d sdpa=%s amp=%s bs=%d accum=%d lr=%g | %.2f TFLOPs/sample (MFU usa pico 312 TF)"
+        % (bool(a.fused), how, a.fastpath, a.fast2, a.sdpa, a.amp, a.bs, a.accum, a.lr, _fl))
 
-    # warmup/compile com shapes reais
+    # warmup/compile com shapes reais (fallback seguro p/ eager se compile falhar em runtime)
     x0 = torch.from_numpy(codes[:a.bs]).long().to(DEV)
     t0_ = torch.from_numpy(toks[:a.bs]).bfloat16().to(DEV)
     t0 = time.time()
-    with amp_ctx():
-        loss = fn(net, tc, x0, t0_)
-    _backward(loss)
+    try:
+        with run_ctx():
+            loss = fn(net, tc, x0, t0_)
+        _backward(loss)
+    except Exception as e:
+        log("compile/runtime warmup falhou -> eager:", str(e)[:160])
+        try:
+            torch._dynamo.reset()
+        except Exception:
+            pass
+        fn, how = base_fn, "eager"
+        opt.zero_grad(set_to_none=True)
+        with run_ctx():
+            loss = fn(net, tc, x0, t0_)
+        _backward(loss)
     opt.zero_grad(set_to_none=True)
     torch.cuda.synchronize()
     log("warmup/compile %.1fs | vram alloc %.1fGB reserved %.1fGB"
-        % (time.time() - t0, torch.cuda.memory_allocated() / 1e9,
-           torch.cuda.memory_reserved() / 1e9))
-    log("warmup ce %.4f | startup_total %.1fs" % (float(loss), time.time() - T0))
+        % (time.time() - t0, torch.cuda.max_memory_allocated() / 1e9,
+           torch.cuda.max_memory_reserved() / 1e9))
+    log("warmup ce %.4f | startup_total %.1fs | compile=%s" % (float(loss), time.time() - T0, how))
     del x0, t0_
+    torch.cuda.reset_peak_memory_stats()
 
     api = HfApi(token=tok)
     up = AsyncUploader(api, PURE) if not a.no_hf else None
@@ -498,7 +564,7 @@ def main():
     for step in range(start + 1, a.steps + 1):
         if a.accum <= 1:
             x, tk = _to_dev(*_next_batch())
-            with amp_ctx():
+            with run_ctx():
                 loss = fn(net, tc, x, tk)
             opt.zero_grad(set_to_none=True)
             _backward(loss)
@@ -506,7 +572,7 @@ def main():
             opt.zero_grad(set_to_none=True)
             for _ in range(a.accum):
                 x, tk = _to_dev(*_next_batch())
-                with amp_ctx():
+                with run_ctx():
                     loss = fn(net, tc, x, tk) / a.accum
                 _backward(loss)
         _step()
@@ -516,8 +582,10 @@ def main():
             now = time.time()
             sps = a.log_every / (now - tw)
             bs_tot = a.bs * a.accum
-            log("step %d ce %.4f %.2f step/s %.1f samp/s vram %.1fGB"
-                % (step, float(loss), sps, sps * bs_tot,
+            mfu = (_fl * 1e12 * sps * bs_tot) / 312e12 * 100.0
+            log("step %d ce %.4f %.2f step/s %.1f samp/s mfu %.1f%% vram alloc %.1fGB reserved %.1fGB"
+                % (step, float(loss), sps, sps * bs_tot, mfu,
+                   torch.cuda.max_memory_allocated() / 1e9,
                    torch.cuda.max_memory_reserved() / 1e9))
             tw = now
         timed = (a.max_minutes > 0) and ((time.time() - t_loop) >= a.max_minutes * 60.0)
