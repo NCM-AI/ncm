@@ -67,34 +67,129 @@ def _dl(args):
     return np.load(hf_hub_download(repo, path, repo_type="dataset", token=tok))
 
 
-def load_data(tok, cache_dir, limit=0, prefixes=("aligned", "aligned2m"), tag="2m"):
-    """Carrega (codes uint8 [N,5461], toks fp16 [N,16,512]) — identico ao exp22."""
+def load_data(tok, cache_dir, limit=0, prefixes=("aligned", "aligned2m"), tag="2m",
+              repo=TEXT, short_frac=0.0, with_short=False):
+    """Carrega (codes uint8 [N,5461], toks fp16 [N,16,512]) ou (..., toks_s) se with_short.
+
+    Cache = `codes_<tag>.npy`, `toks_<tag>.npy`, `toks_s_<tag>.npy` (feito por
+    `cloud/quad_bootstrap_cache.py` com memmap). Quando existe, le com mmap_mode='r'
+    (startup em segundos, sem carregar 20+ GB na RAM).
+    """
+    need_s = short_frac > 0 or with_short
     cpath = os.path.join(cache_dir, "codes_%s.npy" % tag)
     tpath = os.path.join(cache_dir, "toks_%s.npy" % tag)
-    if os.path.exists(cpath) and os.path.exists(tpath):
+    spath = os.path.join(cache_dir, "toks_s_%s.npy" % tag)
+    if os.path.exists(cpath) and os.path.exists(tpath) and (not need_s or os.path.exists(spath)):
         t0 = time.time()
-        codes, toks = np.load(cpath), np.load(tpath)
-        log("cache", codes.shape, toks.shape, "%.1fs" % (time.time() - t0))
+        codes = np.load(cpath, mmap_mode="r")
+        toks = np.load(tpath, mmap_mode="r")
+        toks_s = np.load(spath, mmap_mode="r") if need_s else None
+        log("cache(mmap)", codes.shape, toks.shape, "short" if toks_s is not None else "", "%.1fs" % (time.time() - t0))
+        if with_short:
+            return codes, toks, toks_s
         return codes, toks
-    parts = list_parts(tok, prefixes)
+    files = HfApi(token=tok).list_repo_files(repo, repo_type="dataset")
+    parts = sorted(n for n in files if n.endswith("_codes.npy") and "/part_" in n
+                   and any(n.startswith(p.rstrip("/") + "/") for p in prefixes))
     if limit:
         parts = parts[:limit]
-    log("parts", len(parts))
+    log("parts", len(parts), "repo", repo, "short", need_s)
     from concurrent.futures import ThreadPoolExecutor
-    jobs = [(TEXT, p, tok) for p in parts] + \
-           [(TEXT, p.replace("_codes.npy", "_tokens.npy"), tok) for p in parts]
+
+    def _dl1(p):
+        return hf_hub_download(repo, p, repo_type="dataset", token=tok)
+
+    jobs = [p for p in parts]
+    jobs += [p.replace("_codes.npy", "_tokens.npy") for p in parts]
+    if need_s:
+        jobs += [p.replace("_codes.npy", "_tokens_s.npy") for p in parts]
     with ThreadPoolExecutor(8) as ex:
-        arrs = list(ex.map(_dl, jobs))
-    codes = np.concatenate(arrs[:len(parts)], 0)
-    toks = np.concatenate(arrs[len(parts):], 0)
+        paths = list(ex.map(_dl1, jobs))
+    n = len(parts)
+    cp, tp = paths[:n], paths[n:2 * n]
+    sp = paths[2 * n:] if need_s else []
+    sizes = [np.load(p, mmap_mode="r").shape[0] for p in cp]
+    total = int(sum(sizes))
+    t0 = time.time()
+    codes = np.empty((total, 5461), np.uint8)
+    toks = np.empty((total, 16, 512), np.float16)
+    toks_s = np.empty((total, 16, 512), np.float16) if need_s else None
+    off = 0
+    for i in range(n):
+        m = sizes[i]
+        codes[off:off + m] = np.load(cp[i], mmap_mode="r")
+        toks[off:off + m] = np.load(tp[i], mmap_mode="r")
+        if need_s:
+            toks_s[off:off + m] = np.load(sp[i], mmap_mode="r")
+        off += m
+    log("data", codes.shape, toks.shape, "short" if need_s else "", "%.1fs" % (time.time() - t0))
     try:
         os.makedirs(cache_dir, exist_ok=True)
-        np.save(cpath, codes)
-        np.save(tpath, toks)
+        from numpy.lib.format import open_memmap
+        mC = open_memmap(cpath, mode="w+", dtype=np.uint8, shape=codes.shape)
+        mC[:] = codes
+        mC.flush()
+        del mC
+        mT = open_memmap(tpath, mode="w+", dtype=np.float16, shape=toks.shape)
+        mT[:] = toks
+        mT.flush()
+        del mT
+        if need_s:
+            mS = open_memmap(spath, mode="w+", dtype=np.float16, shape=toks_s.shape)
+            mS[:] = toks_s
+            mS.flush()
+            del mS
+        del codes, toks
+        codes = np.load(cpath, mmap_mode="r")
+        toks = np.load(tpath, mmap_mode="r")
+        if need_s:
+            toks_s = np.load(spath, mmap_mode="r")
     except Exception as e:
         log("cache-write", str(e)[:80])
-    log("data", codes.shape, toks.shape)
+    if with_short:
+        return codes, toks, toks_s
     return codes, toks
+
+
+class AsyncUploader:
+    """Sobe ckpts em background (thread) para nao travar o loop de treino."""
+
+    def __init__(self, api, repo):
+        import queue
+        import threading
+        self.q = queue.Queue()
+        self.api = api
+        self.repo = repo
+        self.ok = 0
+        self.err = 0
+        self.th = threading.Thread(target=self._run, daemon=True)
+        self.th.start()
+
+    def _run(self):
+        while True:
+            item = self.q.get()
+            if item is None:
+                break
+            path, dest = item
+            try:
+                self.api.upload_file(path_or_fileobj=path, path_in_repo=dest,
+                                     repo_id=self.repo, repo_type="dataset")
+                self.ok += 1
+                log("HF_UPLOADED", dest)
+                try:
+                    os.remove(path)
+                except Exception:
+                    pass
+            except Exception as e:
+                self.err += 1
+                log("hf", str(e)[:100])
+
+    def submit(self, path, dest):
+        self.q.put((path, dest))
+
+    def join(self):
+        self.q.put(None)
+        self.th.join()
 
 
 def maybe_compile(fn, mode):
@@ -184,13 +279,19 @@ def main():
     ap.add_argument("--cache-dir", default=os.path.join(ROOT, "cache"))
     ap.add_argument("--cache-tag", default="2m")
     ap.add_argument("--data-prefixes", default="aligned,aligned2m")
+    ap.add_argument("--data-repo", default=TEXT)
+    ap.add_argument("--short-frac", type=float, default=0.0,
+                    help="fração de amostras com prompt curto (tokens_s, 4 palavras)")
     ap.add_argument("--log-every", type=int, default=50)
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--no-hf", type=int, default=0)
     ap.add_argument("--save-dir", default="/marimo")
-    ap.add_argument("--min-free-gb", type=float, default=170.0,
-                    help="aborta se a GPU tiver menos VRAM livre que isso (evita dois "
-                         "trainers brigando no mesmo pod)")
+    ap.add_argument("--max-minutes", type=float, default=0.0,
+                    help="limite de tempo de treino (min); ao estourar salva ckpt e sai limpo")
+    ap.add_argument("--epochs", type=float, default=0.0,
+                    help="se >0: roda essa fração de época EXTRA a partir do step atual")
+    ap.add_argument("--min-free-gb", type=float, default=0.0,
+                    help="aborta se a GPU tiver menos VRAM livre que isso")
     a = ap.parse_args()
 
     if a.min_free_gb:
@@ -208,9 +309,12 @@ def main():
     if a.matmul_high:
         torch.set_float32_matmul_precision("high")
 
-    codes, toks = load_data(tok, a.cache_dir, a.limit,
-                            tuple(x.strip() for x in a.data_prefixes.split(",") if x.strip()),
-                            a.cache_tag)
+    codes, toks, toks_s = load_data(tok, a.cache_dir, a.limit,
+                                    tuple(x.strip() for x in a.data_prefixes.split(",") if x.strip()),
+                                    a.cache_tag, repo=a.data_repo, short_frac=a.short_frac,
+                                    with_short=True)
+    log("data loaded", codes.shape, "short_frac", a.short_frac,
+        "toks_s", None if toks_s is None else toks_s.shape)
 
     size = dict(d=a.d, nl=a.nl, nh=a.nh, tc_nl=a.tc_nl)
     net = TX(K, SCALES, LSUM, d=a.d, nl=a.nl, nh=a.nh)
@@ -257,6 +361,11 @@ def main():
     net.to(DEV).train()
     tc.to(DEV).train()
     log("resume step", start)
+    if a.epochs and a.epochs > 0:
+        _add = int(round(a.epochs * len(codes) / (a.bs * a.accum)))
+        a.steps = start + _add
+        log("epochs", a.epochs, "-> steps", start, "->", a.steps,
+            "N", len(codes), "eff_bs", a.bs * a.accum)
 
     ps = list(net.parameters()) + list(tc.parameters())
     opt = torch.optim.AdamW(ps, lr=a.lr, betas=(0.9, 0.95), weight_decay=0.01,
@@ -305,19 +414,44 @@ def main():
     del x0, t0_
 
     api = HfApi(token=tok)
+    up = AsyncUploader(api, PURE) if not a.no_hf else None
     g = torch.Generator().manual_seed(a.seed + 1)
     tw = time.time()
     step_now = start
+
+    def _save(step, why=""):
+        os.makedirs(a.save_dir, exist_ok=True)
+        path = os.path.join(a.save_dir, a.out)
+        upath = path + ".step%d" % step
+        os.makedirs(os.path.dirname(upath) or ".", exist_ok=True)
+        torch.save({"tx": net.state_dict(), "textcond": tc.state_dict(),
+                    "step": step, "xattn": True, "aligned": True, **size}, upath)
+        if up is not None:
+            up.submit(upath, "ckpt/" + a.out)
+        log("SAVED", a.out, step, why)
+
+    def _mk_batch():
+        idx = torch.randint(0, len(codes), (a.bs,), generator=g).numpy()
+        cc = codes[idx]
+        tt = toks[idx].copy()
+        if toks_s is not None and a.short_frac > 0:
+            ms = torch.rand(len(idx), generator=g).numpy() < a.short_frac
+            if ms.any():
+                tt[ms] = toks_s[idx[ms]]
+        x = torch.from_numpy(cc).long().to(DEV, non_blocking=True)
+        tk = torch.from_numpy(tt).bfloat16().to(DEV, non_blocking=True)
+        if a.text_drop > 0:
+            _m = torch.rand(tk.shape[0], generator=g).to(tk.device) < a.text_drop
+            if _m.any():
+                tk = tk.clone()
+                tk[_m] = 0
+        return x, tk
+
+    t_loop = time.time()
+    _stopped = False
     for step in range(start + 1, a.steps + 1):
         if a.accum <= 1:
-            idx = torch.randint(0, len(codes), (a.bs,), generator=g).numpy()
-            x = torch.from_numpy(codes[idx]).long().to(DEV, non_blocking=True)
-            tk = torch.from_numpy(toks[idx]).bfloat16().to(DEV, non_blocking=True)
-            if a.text_drop > 0:
-                _m = torch.rand(tk.shape[0], generator=g).to(tk.device) < a.text_drop
-                if _m.any():
-                    tk = tk.clone()
-                    tk[_m] = 0
+            x, tk = _mk_batch()
             with amp_ctx():
                 loss = fn(net, tc, x, tk)
             opt.zero_grad(set_to_none=True)
@@ -325,14 +459,7 @@ def main():
         else:
             opt.zero_grad(set_to_none=True)
             for _ in range(a.accum):
-                idx = torch.randint(0, len(codes), (a.bs,), generator=g).numpy()
-                x = torch.from_numpy(codes[idx]).long().to(DEV, non_blocking=True)
-                tk = torch.from_numpy(toks[idx]).bfloat16().to(DEV, non_blocking=True)
-                if a.text_drop > 0:
-                    _m = torch.rand(tk.shape[0], generator=g).to(tk.device) < a.text_drop
-                    if _m.any():
-                        tk = tk.clone()
-                        tk[_m] = 0
+                x, tk = _mk_batch()
                 with amp_ctx():
                     loss = fn(net, tc, x, tk) / a.accum
                 _backward(loss)
@@ -347,20 +474,17 @@ def main():
                 % (step, float(loss), sps, sps * bs_tot,
                    torch.cuda.max_memory_reserved() / 1e9))
             tw = now
-        if step % a.save_every == 0 or step == a.steps:
-            os.makedirs(a.save_dir, exist_ok=True)
-            path = os.path.join(a.save_dir, a.out)
-            torch.save({"tx": net.state_dict(), "textcond": tc.state_dict(),
-                        "step": step, "xattn": True, "aligned": True, **size}, path)
-            if not a.no_hf:
-                try:
-                    api.upload_file(path_or_fileobj=path,
-                                    path_in_repo="ckpt/" + a.out,
-                                    repo_id=PURE, repo_type="dataset")
-                except Exception as e:
-                    log("hf", str(e)[:80])
-            log("SAVED", a.out, step)
-    log("XATTN_ALIGNED_400M_DONE")
+        timed = (a.max_minutes > 0) and ((time.time() - t_loop) >= a.max_minutes * 60.0)
+        if step % a.save_every == 0 or step == a.steps or timed:
+            why = "TIME_LIMIT" if (timed and step % a.save_every != 0 and step != a.steps) else ""
+            _save(step, why)
+            if timed:
+                log("TIME_LIMIT_SAVED", step)
+                _stopped = True
+                break
+    if up is not None:
+        up.join()
+    log("TIME_LIMIT_DONE step %d" % step_now if _stopped else "XATTN_ALIGNED_400M_DONE step %d" % step_now)
 
 
 if __name__ == "__main__":
