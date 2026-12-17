@@ -49,10 +49,10 @@ PRESETS = {
         "out": "xattn_533m_old_r006.pt",
         "log": "train_533m.log",
         "bs": 8, "accum": 1, "save_every": 100,
-        "default_epochs": 0.5, "base_steps": 2000, "N": 125708,
+        "default_epochs": 0.5, "base_steps": 2000, "N": 125198,
         "initial_resume": "diloco/zo400m_s2/r005_avg.pt",
         "warm": None, "warm_mode": "skip",
-        "ckpt_mb": 2133,
+        "ckpt_mb": 2133, "overhead_min": 4.0,
     },
     "1b_general": {
         "model": ["--d", "1536", "--nl", "28", "--nh", "16", "--tc_nl", "24"],
@@ -67,7 +67,7 @@ PRESETS = {
         "default_epochs": None, "default_steps": 2000, "N": 584766,
         "initial_resume": None,
         "warm": "diloco/zo400m_s2/r005_avg.pt", "warm_mode": "slice",
-        "ckpt_mb": 4300,
+        "ckpt_mb": 4300, "overhead_min": 6.0,
     },
 }
 
@@ -88,6 +88,7 @@ def setup(acc, which="both", wait=False, tok=None):
         "curl -sL -H 'Authorization: Bearer %s' -o a100_bundle.tar.gz %s && tar -xzf a100_bundle.tar.gz && "
         "python -c 'import huggingface_hub, numpy' 2>/dev/null || python -m pip install -q huggingface_hub numpy hf_xet; "
         "mkdir -p ckpt cache && . ./env.sh && "
+        "setsid nohup python -c \"from huggingface_hub import hf_hub_download; hf_hub_download('jyrrj/ncm-codes-land-pure','diloco/zo400m_s2/r005_avg.pt',repo_type='dataset')\" > prefetch_r005.log 2>&1 < /dev/null & "
         "setsid nohup python -u cloud/quad_bootstrap_cache.py --which %s --out cache > cache.log 2>&1 < /dev/null & "
         "echo BOOTSTRAP_STARTED; sleep 2; tail -3 cache.log"
     ) % (t, t, t, BUNDLE_URL, which)
@@ -160,7 +161,7 @@ def start_train(acc, preset_name, args):
     offer = acc.offer(args.offer)
     rate = acc.rate_per_hour(offer)
     budget_min = rem / rate * 60.0
-    overhead_min = 4.0            # start GPU + terminal + modelo + download r005/warm se preciso
+    overhead_min = float(P.get("overhead_min", 4.0))  # start GPU + terminal + load cache + r005/warm + warmup
     upload_min = max(2.0, P["ckpt_mb"] / 30.0 / 60.0)  # upload final ~30MB/s
     train_min = budget_min - overhead_min - upload_min - 1.0
     if args.max_minutes:
