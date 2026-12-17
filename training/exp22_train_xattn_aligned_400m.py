@@ -82,12 +82,7 @@ def load_data(tok, cache_dir, limit=0, prefixes=("aligned", "aligned2m"), tag="2
     if os.path.exists(cpath) and os.path.exists(tpath) and (not need_s or os.path.exists(spath)):
         t0 = time.time()
         if cache_mmap is None:
-            nbytes = 0
-            for p in [cpath, tpath] + ([spath] if need_s else []):
-                a = np.load(p, mmap_mode="r")
-                nbytes += int(a.size) * int(a.dtype.itemsize)
-                del a
-            cache_mmap = nbytes > 26 * 1024 ** 3
+            cache_mmap = True  # mmap e' instantaneo; com --prefetch a leitura fica escondida
         mm = "r" if cache_mmap else None
         codes = np.load(cpath, mmap_mode=mm)
         toks = np.load(tpath, mmap_mode=mm)
@@ -268,6 +263,7 @@ def main():
     ap.add_argument("--tc_nl", type=int, default=16)
     # ---------------------------------------------
     ap.add_argument("--warm", default="ckpt/hirespar_512_landpure.pt")
+    ap.add_argument("--warm-local", default="", help="arquivo local p/ warm start (evita HF)")
     ap.add_argument("--warm-mode", default="slice", choices=["slice", "exact", "skip"])
     ap.add_argument("--resume-hf", default="", help="caminho no repo PURE (baixa e retoma)")
     ap.add_argument("--resume-local", default="", help="checkpoint local")
@@ -301,6 +297,7 @@ def main():
     ap.add_argument("--min-free-gb", type=float, default=0.0,
                     help="aborta se a GPU tiver menos VRAM livre que isso")
     a = ap.parse_args()
+    T0 = time.time()
 
     if a.min_free_gb:
         free, total = torch.cuda.mem_get_info()
@@ -323,7 +320,7 @@ def main():
                                     a.cache_tag, repo=a.data_repo, short_frac=a.short_frac,
                                     with_short=True, cache_mmap=_mm)
     log("data loaded", codes.shape, "short_frac", a.short_frac,
-        "toks_s", None if toks_s is None else toks_s.shape)
+        "toks_s", None if toks_s is None else toks_s.shape, "startup %.1fs" % (time.time() - T0))
 
     size = dict(d=a.d, nl=a.nl, nh=a.nh, tc_nl=a.tc_nl)
     net = TX(K, SCALES, LSUM, d=a.d, nl=a.nl, nh=a.nh)
@@ -335,10 +332,13 @@ def main():
 
     start = 0
     sd = None
-    if a.warm and a.warm_mode != "skip":
+    if (a.warm or a.warm_local) and a.warm_mode != "skip":
         try:
-            sd = torch.load(hf_hub_download(PURE, a.warm, repo_type="dataset", token=tok),
-                            map_location="cpu", weights_only=False)
+            if a.warm_local:
+                sd = torch.load(a.warm_local, map_location="cpu", weights_only=False)
+            else:
+                sd = torch.load(hf_hub_download(PURE, a.warm, repo_type="dataset", token=tok),
+                                map_location="cpu", weights_only=False)
         except Exception as e:
             log("warm falhou (%s) -> do zero" % str(e)[:100])
             sd = None
@@ -351,11 +351,11 @@ def main():
             if "textcond" in sd:
                 tc.load_state_dict(sd["textcond"], strict=False)
                 start = int(sd.get("step", 0))
-            log("warm (exact) %s" % a.warm)
+            log("warm (exact) %s" % (a.warm_local or a.warm))
         elif a.warm_mode == "slice":
             c, t, s = partial_warm(net, tc, sd)
             log("warm (slice) %s -> %d/%d tensores copiados, %d pulados"
-                % (a.warm, c, t, s))
+                % (a.warm_local or a.warm, c, t, s))
     if a.resume_hf:
         p = hf_hub_download(PURE, a.resume_hf, repo_type="dataset", token=tok)
         sd = torch.load(p, map_location="cpu", weights_only=False)
@@ -419,7 +419,7 @@ def main():
     log("warmup/compile %.1fs | vram alloc %.1fGB reserved %.1fGB"
         % (time.time() - t0, torch.cuda.memory_allocated() / 1e9,
            torch.cuda.memory_reserved() / 1e9))
-    log("warmup ce %.4f" % float(loss))
+    log("warmup ce %.4f | startup_total %.1fs" % (float(loss), time.time() - T0))
     del x0, t0_
 
     api = HfApi(token=tok)
@@ -435,9 +435,21 @@ def main():
         os.makedirs(os.path.dirname(upath) or ".", exist_ok=True)
         torch.save({"tx": net.state_dict(), "textcond": tc.state_dict(),
                     "step": step, "xattn": True, "aligned": True, **size}, upath)
-        if up is not None:
-            up.submit(upath, "ckpt/" + a.out)
-        log("SAVED", a.out, step, why)
+        is_final = (step == a.steps) or bool(why)
+        if is_final:
+            # mantem local no caminho fixo p/ resume instantaneo; upload final e' feito
+            # no compute CPU (GRATIS) depois de parar a GPU
+            try:
+                os.replace(upath, path)
+            except Exception:
+                import shutil
+                shutil.copyfile(upath, path)
+                os.remove(upath)
+            log("SAVED_FINAL", a.out, step, why)
+        else:
+            if up is not None:
+                up.submit(upath, "ckpt/" + a.out)
+            log("SAVED", a.out, step, why)
 
     def _mk_batch_cpu():
         idx = torch.randint(0, len(codes), (a.bs,), generator=g).numpy()
@@ -516,8 +528,8 @@ def main():
                 log("TIME_LIMIT_SAVED", step)
                 _stopped = True
                 break
-    if up is not None:
-        up.join()
+    # upload final e' feito no CPU (free) pelo orquestrador depois de parar a GPU;
+    # nao bloqueia o fim do treino (up.loader e' daemon; ckpts finais ficam locais)
     log("TIME_LIMIT_DONE step %d" % step_now if _stopped else "XATTN_ALIGNED_400M_DONE step %d" % step_now)
 
 
