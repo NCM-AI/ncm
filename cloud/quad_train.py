@@ -83,11 +83,11 @@ def setup(acc, which="both", wait=False, tok=None):
     cid = cpu_id(acc)
     t = tok or hf_token()
     cmd = (
-        "mkdir -p ~/work && cd ~/work && "
-        "printf 'export HF_TOKEN=%s\\nexport PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True\\n' '%s' > env.sh && chmod 600 env.sh && "
-        "curl -sL -H 'Authorization: Bearer %s' -o a100_bundle.tar.gz %s && tar -xzf a100_bundle.tar.gz && "
-        "python -c 'import huggingface_hub, numpy' 2>/dev/null || python -m pip install -q huggingface_hub numpy hf_xet; "
-        "mkdir -p ckpt cache && . ./env.sh && "
+        "mkdir -p ~/work; cd ~/work; "
+        "printf 'export HF_TOKEN=%s\\nexport PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True\\n' '%s' > env.sh; chmod 600 env.sh; "
+        "( curl -sL -H 'Authorization: Bearer %s' -o a100_bundle.tar.gz %s && tar -xzf a100_bundle.tar.gz ); "
+        "( python -c 'import huggingface_hub, numpy' 2>/dev/null || python -m pip install -q huggingface_hub numpy hf_xet ); "
+        "mkdir -p ckpt cache; . ./env.sh; "
         "setsid nohup python -c \"from huggingface_hub import hf_hub_download; hf_hub_download('jyrrj/ncm-codes-land-pure','diloco/zo400m_s2/r005_avg.pt',repo_type='dataset')\" > prefetch_r005.log 2>&1 < /dev/null & "
         "setsid nohup python -u cloud/quad_bootstrap_cache.py --which %s --out cache > cache.log 2>&1 < /dev/null & "
         "echo BOOTSTRAP_STARTED; sleep 2; tail -3 cache.log"
