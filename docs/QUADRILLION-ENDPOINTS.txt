@@ -256,3 +256,16 @@
   RAM 31 GB < 57 GB -> trainer auto mmap + prefetch (--prefetch 1). Para refazer o cache
   quando o dataset crescer: quad_train.py setup <conta> --which general --refresh --wait
   (ou run ... --refresh).
+
+## 7. STARTUP <1 MIN + A100 vs L40S + MFU (17/12 noite)
+- Startup do treino na GPU: cache mmap (0s) + r005/ckpt locais prefetchados no CPU free
+  + final salvo local e upload no CPU free depois de stopar GPU -> ~35-55s do ready ao step
+  (log `startup_total`). Reserva de overhead no budget: 2.0 min (533M) / 2.5 min (1B).
+- MFU medido (533M bs8 bf16 eager A100): 4.4 samp/s * ~31 TFLOPs/amostra = ~136 TFLOPS
+  efetivos / 312 TFLOPS (bf16 dense A100) = **~44% MFU**. 1B previsao mesmo MFU:
+  136/57.9 = ~2.35 samp/s (~44% MFU).
+- A100 80GB (US$2.84/h, 312 TF bf16, 80GB HBM2e 2TB/s, sm_80) vs L40S (US$3.59/h se
+  aparecer; ~362 TF bf16, 48GB GDDR6 864 GB/s): por dolar A100 109.9 vs L40S 100.8 TF/$;
+  workload e' limitado por banda de memoria/atencao longa -> A100 ganha na pratica;
+  L40S nao estava na lista de offers de 17/12 (so l4/a100/h100/rtx_pro_6000). Decisao:
+  A100 80GB. RTX Pro 6000 96GB spot $2.87/h: testar 1 smoke run (mesmo preco, mais VRAM).
