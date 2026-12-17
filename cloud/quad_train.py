@@ -64,7 +64,7 @@ PRESETS = {
         "out": "xattn_1b_general.pt",
         "log": "train_1b.log",
         "bs": 4, "accum": 1, "save_every": 100,
-        "default_epochs": None, "default_steps": 2000, "N": 584766,
+        "default_epochs": None, "default_steps": 2000, "N": 1500000,
         "initial_resume": None,
         "warm": "diloco/zo400m_s2/r005_avg.pt", "warm_mode": "slice",
         "ckpt_mb": 4300, "overhead_min": 6.0,
@@ -79,19 +79,26 @@ def cpu_id(acc):
     return c["compute_id"]
 
 
-def setup(acc, which="both", wait=False, tok=None):
+def setup(acc, which="both", wait=False, tok=None, force=False):
     cid = cpu_id(acc)
     t = tok or hf_token()
+    tgs = []
+    if which in ("general", "both"):
+        tgs.append("general")
+    if which in ("old", "both"):
+        tgs.append("old")
+    rm_metas = ("rm -f " + " ".join("cache/meta_%s.json" % g for g in tgs) + "; ") if force else ""
+    force_flag = " --force" if force else ""
     cmd = (
         "mkdir -p ~/work; cd ~/work; "
         "printf 'export HF_TOKEN=%s\\nexport PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True\\n' '%s' > env.sh; chmod 600 env.sh; "
         "( curl -sL -H 'Authorization: Bearer %s' -o a100_bundle.tar.gz %s && tar -xzf a100_bundle.tar.gz ); "
         "( python -c 'import huggingface_hub, numpy' 2>/dev/null || python -m pip install -q huggingface_hub numpy hf_xet ); "
-        "mkdir -p ckpt cache; . ./env.sh; "
+        "mkdir -p ckpt cache; . ./env.sh; %s"
         "setsid nohup python -c \"from huggingface_hub import hf_hub_download; hf_hub_download('jyrrj/ncm-codes-land-pure','diloco/zo400m_s2/r005_avg.pt',repo_type='dataset')\" > prefetch_r005.log 2>&1 < /dev/null & "
-        "setsid nohup python -u cloud/quad_bootstrap_cache.py --which %s --out cache > cache.log 2>&1 < /dev/null & "
+        "setsid nohup python -u cloud/quad_bootstrap_cache.py --which %s --out cache%s > cache.log 2>&1 < /dev/null & "
         "echo BOOTSTRAP_STARTED; sleep 2; tail -3 cache.log"
-    ) % (t, t, t, BUNDLE_URL, which)
+    ) % (t, t, t, BUNDLE_URL, rm_metas, which, force_flag)
     out, done = acc.exec_on(cid, cmd, timeout=60)
     print(out)
     if wait:
@@ -144,9 +151,13 @@ def start_train(acc, preset_name, args):
     save_every = args.save_every or P["save_every"]
     cid_cpu = cpu_id(acc)
 
-    # 1) cache pronto? (no CPU, gratis)
+    # 1) cache pronto? (no CPU, gratis) — --refresh forca re-bootstrap (dataset cresceu)
     out, _ = acc.exec_on(cid_cpu, "test -f ~/work/cache/meta_%s.json && echo READY || echo MISSING" % P["cache_which"], 25)
-    if "READY" not in out:
+    if args.refresh:
+        print("refresh do cache %s no CPU (gratis)..." % P["cache_which"], flush=True)
+        setup(acc, which=P["cache_which"], wait=False, tok=tok, force=True)
+        wait_cache(acc, P["cache_which"])
+    elif "READY" not in out:
         print("cache %s faltando -> rodando bootstrap no CPU (gratis)..." % P["cache_which"], flush=True)
         setup(acc, which=P["cache_which"], wait=False, tok=tok)
         wait_cache(acc, P["cache_which"])
@@ -308,6 +319,7 @@ def main():
     ap.add_argument("action", choices=["setup", "status", "run", "accounts"])
     ap.add_argument("args", nargs="*")
     ap.add_argument("--which", default="both", choices=["general", "old", "both"])
+    ap.add_argument("--refresh", action="store_true", help="forca re-bootstrap do cache (dados cresceram)")
     ap.add_argument("--wait", action="store_true")
     ap.add_argument("--offer", default="a100x1-4c32g")
     ap.add_argument("--pricing", default="on_demand")
@@ -335,7 +347,7 @@ def main():
         raise SystemExit("uso: quad_train.py setup|status|run <conta> ...")
     acc = QuadAccount.load(a.args[0])
     if a.action == "setup":
-        setup(acc, which=a.which, wait=a.wait)
+        setup(acc, which=a.which, wait=a.wait, force=a.refresh)
     elif a.action == "status":
         status(acc)
     elif a.action == "run":
