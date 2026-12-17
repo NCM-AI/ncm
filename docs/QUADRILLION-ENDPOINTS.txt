@@ -269,3 +269,11 @@
   workload e' limitado por banda de memoria/atencao longa -> A100 ganha na pratica;
   L40S nao estava na lista de offers de 17/12 (so l4/a100/h100/rtx_pro_6000). Decisao:
   A100 80GB. RTX Pro 6000 96GB spot $2.87/h: testar 1 smoke run (mesmo preco, mais VRAM).
+
+## 8. META 65% MFU (1B, 1,5M imgs, todo tipo + prompt grande/pequeno)
+- 65% MFU A100 = 203 TFLOPS bf16 -> 1B (57.9 TF/amostra) = 3.50 samp/s ->
+  0,1 epoca (150k) = 11,9 h A100 -> **~9 contas/conta-semanas** (1,36 h uteis/conta);
+  0,25 ep = ~22; 0,5 ep = ~44; 1 ep = ~88. (44%: 13/32/65/129; 55%: 10/26/52/103).
+- Pesquisa de otimizacao p/ 65% em docs/MFU-65-PLAN.md (subagente research).
+- Dados: general todo tipo, prompt grande+pequeno -> short-frac 0.5 + text-drop 0.1.
+  HF all-text ainda com 193 parts (584.766) em 18/12 -> `--refresh` quando 1,5M subir.
