@@ -32,17 +32,72 @@ import websocket
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 ACC_DIR = os.path.join(HERE, "_quad_accounts")
+ACC_TXT = os.path.join(HERE, "QUAD_ACCOUNTS.txt")
 BASE = "https://app.quadrillion.ai"
+
+TXT_HEADER = """# QUADRILLION ACCOUNTS - NAO PUBLICAR / NAO COMMITAR (gitignored)
+# Saldo free: US$ 4.00/semana POR CONTA; reseta semanalmente (coluna reset_em).
+# formato: nome | session_token | workspace_id | criado_em | reset_em | notas
+# Se o session_token expirar (401 no /api/session/csrf), pedir cookie novo no browser.
+# comandos:
+#   python cloud/quad_api.py add <nome> "<session_token>"   (ou --har arquivo.har)
+#   python cloud/quad_api.py accounts
+#   python cloud/quad_train.py setup <nome> --which both --wait
+#   python cloud/quad_train.py run <nome> 533m_old --wait
+"""
 
 
 def acc_path(name):
     return os.path.join(ACC_DIR, name + ".json")
 
 
+def parse_acc_txt():
+    recs = {}
+    if not os.path.exists(ACC_TXT):
+        return recs
+    for line in open(ACC_TXT, encoding="utf-8"):
+        line = line.rstrip("\n")
+        if not line.strip() or line.lstrip().startswith("#"):
+            continue
+        parts = [p.strip() for p in line.split("|")]
+        while len(parts) < 6:
+            parts.append("")
+        name = parts[0]
+        if name:
+            recs[name] = {"session_token": parts[1], "workspace_id": parts[2],
+                          "created": parts[3], "reset": parts[4], "notes": parts[5]}
+    return recs
+
+
+def write_acc_txt(recs):
+    lines = [TXT_HEADER.rstrip("\n")]
+    for name in sorted(recs):
+        r = recs[name]
+        lines.append(" | ".join([name, r.get("session_token", ""), r.get("workspace_id", ""),
+                                 r.get("created", ""), r.get("reset", ""), r.get("notes", "")]))
+    open(ACC_TXT, "w", encoding="utf-8").write("\n".join(lines) + "\n")
+    try:
+        import stat
+        os.chmod(ACC_TXT, stat.S_IRUSR | stat.S_IWUSR)
+    except Exception:
+        pass
+
+
+def save_account_record(name, **kw):
+    recs = parse_acc_txt()
+    r = recs.get(name, {"session_token": "", "workspace_id": "", "created": "", "reset": "", "notes": ""})
+    for k, v in kw.items():
+        if v is not None:
+            r[k] = str(v).replace("|", "/").replace("\n", " ")
+    recs[name] = r
+    write_acc_txt(recs)
+
+
 def list_accounts():
-    if not os.path.isdir(ACC_DIR):
-        return []
-    return sorted(f[:-5] for f in os.listdir(ACC_DIR) if f.endswith(".json"))
+    names = set(parse_acc_txt().keys())
+    if os.path.isdir(ACC_DIR):
+        names |= set(f[:-5] for f in os.listdir(ACC_DIR) if f.endswith(".json"))
+    return sorted(names)
 
 
 def token_from_har(path):
@@ -65,10 +120,14 @@ def token_from_har(path):
 
 
 class QuadAccount:
-    def __init__(self, name, session_token, workspace_id=None):
+    def __init__(self, name, session_token, workspace_id=None, record=None):
         self.name = name
         self.session_token = session_token.strip()
         self.workspace_id_pref = workspace_id
+        self.record = record or {}
+        self.created = self.record.get("created", "")
+        self.reset = self.record.get("reset", "")
+        self.notes = self.record.get("notes", "")
         self.cookies = {"session_token": self.session_token, "quadrillion_consent_required": "1"}
         self.xsrf = ""
         self.workspace_id = ""
@@ -77,21 +136,28 @@ class QuadAccount:
 
     @classmethod
     def load(cls, name):
+        recs = parse_acc_txt()
+        if name in recs and recs[name].get("session_token"):
+            r = recs[name]
+            return cls(name, r["session_token"], r.get("workspace_id") or None, record=r)
         p = acc_path(name)
-        if not os.path.exists(p):
-            raise SystemExit("conta %s nao existe (%s)" % (name, p))
-        d = json.load(open(p))
-        st = d.get("session_token", "").strip()
-        if not st:
-            raise SystemExit("session_token vazio em %s" % p)
-        return cls(name, st, d.get("workspace_id"))
+        if os.path.exists(p):
+            d = json.load(open(p))
+            st = d.get("session_token", "").strip()
+            if st:
+                return cls(name, st, d.get("workspace_id"), record={})
+        raise SystemExit("conta %s nao existe em %s (use: quad_api.py add %s \"<session_token>\")" % (name, ACC_TXT, name))
 
     def save(self):
-        os.makedirs(ACC_DIR, exist_ok=True)
-        d = {"session_token": self.session_token}
-        if self.workspace_id:
-            d["workspace_id"] = self.workspace_id
-        json.dump(d, open(acc_path(self.name), "w"), indent=1)
+        if not self.created:
+            self.created = time.strftime("%Y-%m-%d")
+        save_account_record(self.name, session_token=self.session_token,
+                            workspace_id=self.workspace_id, created=self.created,
+                            reset=self.reset, notes=self.notes)
+
+    def set_note(self, note):
+        self.notes = note.replace("|", "/").replace("\n", " ")
+        save_account_record(self.name, notes=self.notes)
 
     def refresh(self):
         r = requests.get(BASE + "/api/session/csrf", cookies={"session_token": self.session_token},
@@ -329,14 +395,23 @@ def main():
     if act == "add":
         name = a.args[0]
         tok = token_from_har(a.har) if a.har else a.args[1]
-        os.makedirs(ACC_DIR, exist_ok=True)
-        json.dump({"session_token": tok.strip()}, open(acc_path(name), "w"), indent=1)
         try:
-            acc = QuadAccount.load(name)
+            acc = QuadAccount(name, tok.strip(), record={"created": time.strftime("%Y-%m-%d")})
+            comp = acc.compute_info().get("compute", {})
+            acc.reset = comp.get("resets_at", "")
+            acc.notes = "rem=$%.2f used=$%.2f %s" % (float(comp.get("total_remaining", 0)),
+                                                      float(comp.get("used_this_week", 0)),
+                                                      time.strftime("%Y-%m-%d"))
             acc.save()
-            print("OK conta", name, "workspace", acc.workspace_id, "workspaces", [w.get("workspace_id") for w in acc.workspaces], "budget", acc.budget().get("total_remaining"))
+            print("OK conta", name, "workspace", acc.workspace_id,
+                  "workspaces", [w.get("workspace_id") for w in acc.workspaces],
+                  "rem=$%.2f" % float(comp.get("total_remaining", 0)), "reset", acc.reset)
+            print("salvo em", ACC_TXT)
         except Exception as e:
-            print("salvo, mas refresh falhou:", str(e)[:160])
+            # salva mesmo assim para tentar de novo depois
+            save_account_record(name, session_token=tok.strip(), created=time.strftime("%Y-%m-%d"),
+                                notes="refresh falhou: " + str(e)[:80])
+            print("salvo em", ACC_TXT, "mas refresh falhou:", str(e)[:160])
         return
 
     if act == "accounts":
@@ -345,9 +420,10 @@ def main():
                 acc = QuadAccount.load(n)
                 b = acc.budget()
                 g = acc.gpu_running()
-                print("%-12s ws=%s rem=$%.3f used_wk=$%.3f gpu=%s ws_n=%d" % (
+                print("%-12s ws=%s rem=$%.3f used_wk=$%.3f reset=%s gpu=%s ws_n=%d | %s" % (
                     n, acc.workspace_id, float(b.get("total_remaining", 0)), float(b.get("used_this_week", 0)),
-                    (g.get("gpu_name") + ":" + g.get("state", "")) if g else "-", len(acc.workspaces)))
+                    acc.reset or "-", (g.get("gpu_name") + ":" + g.get("state", "")) if g else "-",
+                    len(acc.workspaces), acc.notes[:60]))
             except Exception as e:
                 print("%-12s ERRO %s" % (n, str(e)[:120]))
         return
