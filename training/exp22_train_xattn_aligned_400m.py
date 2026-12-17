@@ -68,12 +68,12 @@ def _dl(args):
 
 
 def load_data(tok, cache_dir, limit=0, prefixes=("aligned", "aligned2m"), tag="2m",
-              repo=TEXT, short_frac=0.0, with_short=False, cache_mmap=False):
+              repo=TEXT, short_frac=0.0, with_short=False, cache_mmap=None):
     """Carrega (codes uint8 [N,5461], toks fp16 [N,16,512]) ou (..., toks_s) se with_short.
 
     Cache = `codes_<tag>.npy`, `toks_<tag>.npy`, `toks_s_<tag>.npy` (feito por
-    `cloud/quad_bootstrap_cache.py`). Cache combinado: le sequencial (~185 MB/s no JFS)
-    para RAM por default (batch random e' instantaneo; mmap random no JFS e' ~0.8s/batch!).
+    `cloud/quad_bootstrap_cache.py`). cache_mmap=None => auto: RAM se <= 26 GB, senao
+    mmap (com --prefetch a leitura random lenta do JFS fica escondida atras da GPU).
     """
     need_s = short_frac > 0 or with_short
     cpath = os.path.join(cache_dir, "codes_%s.npy" % tag)
@@ -81,6 +81,13 @@ def load_data(tok, cache_dir, limit=0, prefixes=("aligned", "aligned2m"), tag="2
     spath = os.path.join(cache_dir, "toks_s_%s.npy" % tag)
     if os.path.exists(cpath) and os.path.exists(tpath) and (not need_s or os.path.exists(spath)):
         t0 = time.time()
+        if cache_mmap is None:
+            nbytes = 0
+            for p in [cpath, tpath] + ([spath] if need_s else []):
+                a = np.load(p, mmap_mode="r")
+                nbytes += int(a.size) * int(a.dtype.itemsize)
+                del a
+            cache_mmap = nbytes > 26 * 1024 ** 3
         mm = "r" if cache_mmap else None
         codes = np.load(cpath, mmap_mode=mm)
         toks = np.load(tpath, mmap_mode=mm)
@@ -279,8 +286,10 @@ def main():
     ap.add_argument("--data-repo", default=TEXT)
     ap.add_argument("--short-frac", type=float, default=0.0,
                     help="fração de amostras com prompt curto (tokens_s, 4 palavras)")
-    ap.add_argument("--cache-mmap", type=int, default=0,
-                    help="1=le cache com mmap (lento p/ random no JFS); 0=RAM (default)")
+    ap.add_argument("--cache-mmap", type=int, default=-1,
+                    help="-1=auto (RAM se <=26GB senao mmap); 0=RAM; 1=mmap")
+    ap.add_argument("--prefetch", type=int, default=1,
+                    help="1=thread prefetch do proximo batch (esconde leitura random do JFS)")
     ap.add_argument("--log-every", type=int, default=50)
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--no-hf", type=int, default=0)
@@ -308,10 +317,11 @@ def main():
     if a.matmul_high:
         torch.set_float32_matmul_precision("high")
 
+    _mm = None if a.cache_mmap < 0 else bool(a.cache_mmap)
     codes, toks, toks_s = load_data(tok, a.cache_dir, a.limit,
                                     tuple(x.strip() for x in a.data_prefixes.split(",") if x.strip()),
                                     a.cache_tag, repo=a.data_repo, short_frac=a.short_frac,
-                                    with_short=True, cache_mmap=bool(a.cache_mmap))
+                                    with_short=True, cache_mmap=_mm)
     log("data loaded", codes.shape, "short_frac", a.short_frac,
         "toks_s", None if toks_s is None else toks_s.shape)
 
@@ -429,28 +439,53 @@ def main():
             up.submit(upath, "ckpt/" + a.out)
         log("SAVED", a.out, step, why)
 
-    def _mk_batch():
+    def _mk_batch_cpu():
         idx = torch.randint(0, len(codes), (a.bs,), generator=g).numpy()
-        cc = codes[idx]
-        tt = toks[idx].copy()
+        cc = np.array(codes[idx], dtype=np.uint8)
+        tt = np.array(toks[idx], dtype=np.float16)
         if toks_s is not None and a.short_frac > 0:
             ms = torch.rand(len(idx), generator=g).numpy() < a.short_frac
             if ms.any():
                 tt[ms] = toks_s[idx[ms]]
+        if a.text_drop > 0:
+            _m = torch.rand(idx.shape[0], generator=g).numpy() < a.text_drop
+            if _m.any():
+                tt[_m] = 0
+        return cc, tt
+
+    def _to_dev(cc, tt):
         x = torch.from_numpy(cc).long().to(DEV, non_blocking=True)
         tk = torch.from_numpy(tt).bfloat16().to(DEV, non_blocking=True)
-        if a.text_drop > 0:
-            _m = torch.rand(tk.shape[0], generator=g).to(tk.device) < a.text_drop
-            if _m.any():
-                tk = tk.clone()
-                tk[_m] = 0
         return x, tk
+
+    if a.prefetch > 0:
+        import queue
+        import threading
+        _q = queue.Queue(maxsize=3)
+
+        def _producer():
+            try:
+                while True:
+                    _q.put(_mk_batch_cpu())
+            except Exception as _e:
+                _q.put(_e)
+
+        _th = threading.Thread(target=_producer, daemon=True)
+        _th.start()
+
+        def _next_batch():
+            it = _q.get()
+            if isinstance(it, Exception):
+                raise it
+            return it
+    else:
+        _next_batch = _mk_batch_cpu
 
     t_loop = time.time()
     _stopped = False
     for step in range(start + 1, a.steps + 1):
         if a.accum <= 1:
-            x, tk = _mk_batch()
+            x, tk = _to_dev(*_next_batch())
             with amp_ctx():
                 loss = fn(net, tc, x, tk)
             opt.zero_grad(set_to_none=True)
@@ -458,7 +493,7 @@ def main():
         else:
             opt.zero_grad(set_to_none=True)
             for _ in range(a.accum):
-                x, tk = _mk_batch()
+                x, tk = _to_dev(*_next_batch())
                 with amp_ctx():
                     loss = fn(net, tc, x, tk) / a.accum
                 _backward(loss)
