@@ -29,20 +29,21 @@
 
 ## Contas free (A100 80GB a US$2.84/h; US$4/semana/conta)
 - Bruto por conta: 4.00 / 2.84 = **1.408 h** (84.5 min)
-- Overhead por conta (ligar GPU + carregar/baixar + upload final do ckpt ~4.3GB): ~9-10 min
-  -> **~1.25 h uteis de treino por conta por semana**
-- Contas (account-weeks) necessarias = horas / 1.25:
+- Overhead por conta (startup <1 min via cache mmap + ckpt/r005 local no CPU; upload final
+  GRATIS no CPU depois de parar GPU): reserva ~2.5 min + 0.5 seguranca -> **~1.36 h uteis
+  de treino por conta por semana**
+- Contas (account-weeks) necessarias = horas / 1.36:
 
 | epocas | central | conservador | otimista |
 |---|---|---|---|
-| 0.25 | ~35 contas | ~45 | ~27 |
-| 0.50 | ~71 contas | ~91 | ~54 |
-| 1.00 | ~142 contas | ~182 | ~107 |
+| 0.25 | ~33 contas | ~42 | ~25 |
+| 0.50 | ~65 contas | ~84 | ~49 |
+| 1.00 | ~130 contas | ~167 | ~99 |
 
 - **Cada conta RESETA US$4 toda semana** (resets_at semanal, ex. 24/12 09:03 UTC):
   as contas sao reutilizaveis! Ex.: 20 contas = US$80/semana = ~25 h uteis A100/semana
-  (~0.14 epoca/semana do 1B; 0.5 epoca em ~3.5 semanas; 1 epoca em ~7 semanas).
-  Para 0.5 epoca em ~1 semana: ~71 contas; em 2 semanas: ~36 contas; em 4 semanas: ~18.
+  (~0.15 epoca/semana do 1B; 0.5 epoca em ~3.3 semanas; 1 epoca em ~6.6 semanas).
+  Para 0.5 epoca em ~1 semana: ~65 contas; em 2 semanas: ~33 contas; em 4 semanas: ~17.
 - Contas guardadas em `cloud/QUAD_ACCOUNTS.txt` (nome|session_token|workspace_id|criado|reset|notas);
   `python cloud/quad_api.py accounts` mostra rem/used/reset de cada uma.
 - session_token expira em ~30 dias (JWT exp); se expirar, pedir cookie novo do browser
@@ -60,3 +61,17 @@
   step de ~2s). Para <= 26GB (ex. 585k) carrega tudo em RAM (~2 min a 185 MB/s).
 - Quando o dataset crescer no HF: `python cloud/quad_train.py setup <conta> --which general --refresh --wait`
   (ou `run ... --refresh`) para refazer o cache; hoje o cache da main tem 584.766 linhas.
+
+## Startup < 1 min (mudancas 17/12 noite)
+- cache sempre **mmap** (0s de load; antes carregava RAM ~2 min) + **--prefetch 1** (thread
+  esconde random read ~0.78s/batch do JFS atras do step GPU ~2s)
+- r005_avg.pt e ckpt final ficam **locais no workspace** (~/work/r005_avg.pt, ~/work/ckpt/<out>):
+  baixados/prefetchados no **CPU free** antes de ligar a GPU (prefetch_cpu/upload_final_cpu);
+  GPU nunca baixa nada (--resume-local/--warm-local)
+- ckpt final salvo local (SAVED_FINAL) e **upload feito no CPU free depois de parar a GPU**
+  (upload_final_cpu); uploads intermediarios async durante o treino
+- sequencia na GPU: import torch ~6s + init modelo ~8-15s + load ckpt local ~8-20s + warmup
+  ~8-12s = **~35-55s** (log mostra `startup_total Xs` e `data loaded ... startup Xs`)
+- reserva de overhead no budget caiu de 4-6 min para 2.0/2.5 min (+0.5 seguranca)
+- bootstrap/cache no CPU (1x por conta, free) continua ~12 min (0.6M) / ~25-30 min (1.5M):
+  e' limite de download (57 GB a ~45 MB/s) e escrita JFS; gratis e persiste pos-reset.
