@@ -27,6 +27,7 @@ from quad_api import QuadAccount, list_accounts  # noqa: E402
 
 PURE = "jyrrj/ncm-codes-land-pure"
 BUNDLE_URL = "https://huggingface.co/datasets/jyrrj/ncm-codes-land-pure/resolve/main/code/a100_bundle.tar.gz"
+HF_BASE = "https://huggingface.co/datasets/jyrrj/ncm-codes-land-pure/resolve/main"
 
 
 def hf_token():
@@ -52,7 +53,7 @@ PRESETS = {
         "default_epochs": 0.5, "base_steps": 2000, "N": 125198,
         "initial_resume": "diloco/zo400m_s2/r005_avg.pt",
         "warm": None, "warm_mode": "skip",
-        "ckpt_mb": 2133, "overhead_min": 4.0,
+        "ckpt_mb": 2133, "overhead_min": 2.0,
     },
     "1b_general": {
         "model": ["--d", "1536", "--nl", "28", "--nh", "16", "--tc_nl", "24"],
@@ -67,7 +68,7 @@ PRESETS = {
         "default_epochs": None, "default_steps": 2000, "N": 1500000,
         "initial_resume": None,
         "warm": "diloco/zo400m_s2/r005_avg.pt", "warm_mode": "slice",
-        "ckpt_mb": 4300, "overhead_min": 6.0,
+        "ckpt_mb": 4300, "overhead_min": 2.5,
     },
 }
 
@@ -95,10 +96,10 @@ def setup(acc, which="both", wait=False, tok=None, force=False):
         "( curl -sL -H 'Authorization: Bearer %s' -o a100_bundle.tar.gz %s && tar -xzf a100_bundle.tar.gz ); "
         "( python -c 'import huggingface_hub, numpy' 2>/dev/null || python -m pip install -q huggingface_hub numpy hf_xet ); "
         "mkdir -p ckpt cache; . ./env.sh; %s"
-        "setsid nohup python -c \"from huggingface_hub import hf_hub_download; hf_hub_download('jyrrj/ncm-codes-land-pure','diloco/zo400m_s2/r005_avg.pt',repo_type='dataset')\" > prefetch_r005.log 2>&1 < /dev/null & "
+        "setsid nohup sh -c 'test -f r005_avg.pt || curl -sfL -H \"Authorization: Bearer %s\" -o r005_avg.pt.part %s/diloco/zo400m_s2/r005_avg.pt && mv r005_avg.pt.part r005_avg.pt' > prefetch_r005.log 2>&1 < /dev/null & "
         "setsid nohup python -u cloud/quad_bootstrap_cache.py --which %s --out cache%s > cache.log 2>&1 < /dev/null & "
         "echo BOOTSTRAP_STARTED; sleep 2; tail -3 cache.log"
-    ) % (t, t, t, BUNDLE_URL, rm_metas, which, force_flag)
+    ) % (t, t, t, BUNDLE_URL, rm_metas, t, HF_BASE, which, force_flag)
     out, done = acc.exec_on(cid, cmd, timeout=60)
     print(out)
     if wait:
@@ -134,6 +135,50 @@ def wait_cache(acc, which, max_min=60):
     raise TimeoutError("cache nao ficou pronto em %d min" % max_min)
 
 
+def prefetch_cpu(acc, cid, tok, remote_path, local_name, max_min=20):
+    """Baixa arquivo do repo PURE p/ ~/work/<local_name> no CPU (FREE), em background."""
+    local = local_name
+    out, _ = acc.exec_on(cid, "test -f ~/work/%s && echo OK || echo NO" % local, 25)
+    if "OK" in out:
+        print("prefetch CPU: %s ja existe" % local, flush=True)
+        return True
+    try:
+        if not HfApi(token=tok).file_exists(PURE, remote_path, repo_type="dataset"):
+            return False
+    except Exception:
+        return False
+    d = os.path.dirname(local)
+    cmd = ("cd ~/work && mkdir -p '%s' && setsid nohup sh -c 'test -f %s || (curl -sfL -H \"Authorization: Bearer %s\" -o %s.part %s/%s && mv %s.part %s)' > %s.dl.log 2>&1 < /dev/null & echo DL_STARTED"
+           % (d or ".", local, tok, local, HF_BASE, remote_path, local, local, local))
+    acc.exec_on(cid, cmd, 25)
+    t0 = time.time()
+    while time.time() - t0 < max_min * 60:
+        out, _ = acc.exec_on(cid, "test -f ~/work/%s && echo OK || echo NO" % local, 25)
+        if "OK" in out:
+            print("prefetch CPU OK: %s %.0fs" % (local, time.time() - t0), flush=True)
+            return True
+        time.sleep(8)
+    print("prefetch CPU TIMEOUT:", local)
+    return False
+
+
+def upload_final_cpu(acc, cid, tok, out_name, max_min=20):
+    """Sobe ~/work/ckpt/<out_name> -> HF ckpt/<out_name> no CPU (FREE), em background."""
+    remote = "ckpt/" + out_name
+    cmd = ("cd ~/work && setsid nohup python -c \"from huggingface_hub import HfApi; HfApi(token='%s').upload_file(path_or_fileobj='ckpt/%s', path_in_repo='%s', repo_id='%s', repo_type='dataset'); print('UPLOADED_FINAL')\" > final_upload.log 2>&1 < /dev/null & echo UP_STARTED"
+           % (tok, out_name, remote, PURE))
+    acc.exec_on(cid, cmd, 25)
+    t0 = time.time()
+    while time.time() - t0 < max_min * 60:
+        out, _ = acc.exec_on(cid, "cd ~/work && (grep -q UPLOADED_FINAL final_upload.log 2>/dev/null && echo UP_OK) || tail -1 final_upload.log 2>/dev/null", 25)
+        if "UP_OK" in out:
+            print("upload final CPU OK: %s %.0fs" % (remote, time.time() - t0), flush=True)
+            return True
+        time.sleep(8)
+    print("upload final CPU TIMEOUT")
+    return False
+
+
 def status(acc):
     cid = cpu_id(acc)
     cmd = ("cd ~/work && echo '-- cache.log --' && tail -4 cache.log 2>/dev/null; "
@@ -164,7 +209,7 @@ def start_train(acc, preset_name, args):
     else:
         print("cache", P["cache_which"], "OK (CPU)", flush=True)
 
-    # 2) budget / minutos seguros
+    # 2) budget / minutos seguros (overhead ~2-2.5 min: cache mmap + arquivos locais já no CPU)
     b = acc.budget()
     rem = float(b.get("total_remaining", 0))
     if rem <= 0.30:
@@ -172,9 +217,8 @@ def start_train(acc, preset_name, args):
     offer = acc.offer(args.offer)
     rate = acc.rate_per_hour(offer)
     budget_min = rem / rate * 60.0
-    overhead_min = float(P.get("overhead_min", 4.0))  # start GPU + terminal + load cache + r005/warm + warmup
-    upload_min = max(2.0, P["ckpt_mb"] / 30.0 / 60.0)  # upload final ~30MB/s
-    train_min = budget_min - overhead_min - upload_min - 1.0
+    overhead_min = float(P.get("overhead_min", 2.0))
+    train_min = budget_min - overhead_min - 0.5   # upload final e' no CPU (free) depois de parar GPU
     if args.max_minutes:
         train_min = min(train_min, args.max_minutes)
     if train_min < 4:
@@ -192,24 +236,33 @@ def start_train(acc, preset_name, args):
     print("preset %s: bs=%d accum=%d eff=%d save_every=%d target_step=%d train_min=%.1f (budget %.1f min, $%.3f a $%.2f/h)"
           % (preset_name, bs, accum, bs * accum, save_every, target, train_min, budget_min, rem, rate), flush=True)
 
-    # 4) resume: se ja existe ckpt no HF, retoma dele
-    hf = HfApi(token=tok)
-    dest = "ckpt/" + P["out"]
-    resume_hf, warm, warm_mode = "", "", P["warm_mode"]
-    try:
-        has = hf.file_exists(PURE, dest, repo_type="dataset")
-    except Exception:
-        has = False
-    if has and not args.restart:
-        resume_hf = dest
-        print("resume-hf:", resume_hf, flush=True)
+    # 4) arquivos locais (CPU FREE) -> GPU nao baixa nada (startup < 1 min)
+    out_name = P["out"]
+    dest = "ckpt/" + out_name
+    has_local = False
+    out, _ = acc.exec_on(cid_cpu, "test -f ~/work/ckpt/%s && echo YES || echo NO" % out_name, 25)
+    if "YES" in out and not args.restart:
+        has_local = True
+        print("resume local:", dest, flush=True)
+    elif not args.restart:
+        ok = prefetch_cpu(acc, cid_cpu, tok, dest, dest)
+        has_local = ok
+        if ok:
+            print("prefetch ckpt HF -> local (CPU free):", dest, flush=True)
+    if has_local and not args.restart:
+        resume_flag = "--resume-local %s --warm '' --warm-mode skip" % dest
     elif P["initial_resume"]:
-        resume_hf = P["initial_resume"]
-        print("resume inicial:", resume_hf, flush=True)
+        remote = P["initial_resume"]
+        local_name = "r005_avg.pt" if remote.endswith("r005_avg.pt") else os.path.basename(remote)
+        prefetch_cpu(acc, cid_cpu, tok, remote, local_name)
+        resume_flag = "--resume-local %s --warm '' --warm-mode skip" % local_name
+        print("resume inicial local:", local_name, flush=True)
     else:
-        warm = P["warm"] or ""
-        warm_mode = P["warm_mode"]
-        print("warm start:", warm, warm_mode, flush=True)
+        remote = P["warm"]
+        local_name = "r005_avg.pt" if remote.endswith("r005_avg.pt") else os.path.basename(remote)
+        prefetch_cpu(acc, cid_cpu, tok, remote, local_name)
+        resume_flag = "--warm-local %s --warm-mode %s" % (local_name, P["warm_mode"])
+        print("warm local:", local_name, P["warm_mode"], flush=True)
 
     # 5) GPU running? (se nao, inicia)
     g = acc.gpu_running()
@@ -229,14 +282,14 @@ def start_train(acc, preset_name, args):
 
     # 6) lançar treino
     launch_cmd_trainer(acc, gid, P, args, preset_name, bs, accum, save_every, target, train_min,
-                       resume_hf, warm, warm_mode, tok)
+                       resume_flag, tok)
     if args.wait:
         monitor(acc, gid, P, args, preset_name, bs, accum, save_every, target, train_min,
-                resume_hf, warm, warm_mode, tok, started_here)
+                resume_flag, tok, started_here)
 
 
 def launch_cmd_trainer(acc, gid, P, args, preset_name, bs, accum, save_every, target, train_min,
-                       resume_hf, warm, warm_mode, tok):
+                       resume_flag, tok):
     parts = [
         "python -u exp/exp22_train_xattn_aligned_400m.py",
         " ".join(P["model"]),
@@ -246,12 +299,9 @@ def launch_cmd_trainer(acc, gid, P, args, preset_name, bs, accum, save_every, ta
         "--save-every %d --log-every 10 --no-hf 0" % save_every,
         "--max-minutes %.1f" % train_min,
         "--save-dir ckpt --out %s" % P["out"],
-        "--min-free-gb 0 --fused 1",
+        "--min-free-gb 0 --fused 1 --prefetch 1 --cache-mmap 1",
+        resume_flag,
     ]
-    if resume_hf:
-        parts.append("--resume-hf %s --warm '' --warm-mode skip" % resume_hf)
-    else:
-        parts.append("--warm %s --warm-mode %s" % (warm, warm_mode))
     trainer = " ".join(parts)
     cmd = (
         "cd ~/work && . ./env.sh && export PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True && "
@@ -267,10 +317,11 @@ def log_tail(acc, gid, log, n=30):
 
 
 def monitor(acc, gid, P, args, preset_name, bs, accum, save_every, target, train_min,
-            resume_hf, warm, warm_mode, tok, started_here):
+            resume_flag, tok, started_here):
     t0 = time.time()
     deadline = t0 + (train_min + 12) * 60
     oom_retry = False
+    out = ""
     while time.time() < deadline:
         time.sleep(30)
         out = log_tail(acc, gid, P["log"], 12)
@@ -287,11 +338,11 @@ def monitor(acc, gid, P, args, preset_name, bs, accum, save_every, target, train
                 b = acc.budget()
                 rem = float(b.get("total_remaining", 0))
                 rate = acc.rate_per_hour(acc.offer(args.offer))
-                tmin = rem / rate * 60.0 - 4.0 - max(2.0, P["ckpt_mb"] / 30.0 / 60.0) - 1.0
+                tmin = rem / rate * 60.0 - float(P.get("overhead_min", 2.0)) - 1.0
                 if tmin < 3:
                     print("sem credito p/ retry"); break
                 launch_cmd_trainer(acc, gid, P, args, preset_name, nb, accum, save_every, target, tmin,
-                                   resume_hf, warm, warm_mode, tok)
+                                   resume_flag, tok)
                 t0 = time.time(); deadline = t0 + (tmin + 12) * 60
                 continue
             else:
@@ -303,8 +354,7 @@ def monitor(acc, gid, P, args, preset_name, bs, accum, save_every, target, train
         if "Traceback" in logtxt and "out of memory" not in logtxt.lower():
             print("ERRO no log -> parando GPU", flush=True)
             break
-    acc.exec_on(gid, "cd ~/work && tail -n 25 %s; ls -la ckpt 2>/dev/null" % P["log"], 25)
-    print(acc.exec_on(gid, "cd ~/work && tail -n 25 %s" % P["log"], 25)[0])
+    print(acc.exec_on(gid, "cd ~/work && tail -n 25 %s; ls -la ckpt 2>/dev/null" % P["log"], 25)[0])
     if started_here:
         try:
             print("stop_gpu:", acc.stop_compute(gid))
@@ -312,6 +362,12 @@ def monitor(acc, gid, P, args, preset_name, bs, accum, save_every, target, train
             print("stop_gpu err", str(e)[:100])
     else:
         print("GPU nao foi iniciada por este script; nao parada (use stop-gpu se quiser)")
+    time.sleep(2)
+    cid_cpu = cpu_id(acc)
+    out, _ = acc.exec_on(cid_cpu, "test -f ~/work/ckpt/%s && echo HASCKPT || echo NOCKPT" % P["out"], 25)
+    if "HASCKPT" in out:
+        upload_final_cpu(acc, cid_cpu, tok, P["out"])
+    print(acc.exec_on(cid_cpu, "cd ~/work && tail -n 8 %s; ls -la ckpt 2>/dev/null" % P["log"], 25)[0])
 
 
 def main():
