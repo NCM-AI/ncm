@@ -1,0 +1,231 @@
+================================================================================
+ QUADRILLION (app.quadrillion.ai) — ENDPOINTS, LOGIN/CRIACAO DE CONTA E OPERACAO
+ Atualizado: 17/12/2026 (extraido do HAR app.quadrillion.ai.har + JS do app)
+================================================================================
+
+## 0. O QUE EU PRECISO DE CADA CONTA NOVA (resumo)
+  So UMA coisa: o cookie `session_token` (JWT de ~312 chars) da conta logada.
+  Formas de me passar (qualquer uma):
+    (a) DevTools > Application > Cookies > https://app.quadrillion.ai > copiar o
+        VALOR de `session_token`.
+    (b) DevTools > Network > qualquer request p/ app.quadrillion.ai > botao direito
+        > Copy > Copy as cURL  (vem com -H 'cookie: session_token=...').
+    (c) Export HAR com dados sensiveis ("Export HAR (with sensitive data)") do
+        app.quadrillion.ai logado.
+  ANTES de me passar: a conta precisa ter pelo menos 1 workspace visivel no app
+  (aparece sozinho ao entrar/onboarding; no HAR o workspace se chamava
+  "GPU workspace setup"). Sem workspace o /api/session/csrf nao devolve workspace_id.
+  Depois de logada a conta, eu renovo o resto sozinho:
+    GET /api/session/csrf (cookie session_token) -> runtime cookies + csrf_token + workspace_id
+  Nao precisa de senha, email ou codigo 2FA.
+  Salvar conta local (NAO versionar):
+    python cloud/quad_api.py add <nome> "<session_token>"
+    python cloud/quad_api.py add <nome> --har C:\...\app.quadrillion.ai.har
+    python cloud/quad_api.py accounts        # mostra credito/GPU/workspace por conta
+  Arquivos: cloud/_quad_accounts/<nome>.json (gitignored); cloud/_hf_token.txt (idem).
+
+## 1. LOGIN / CRIACAO DE CONTA (o que o frontend faz)
+  - App SPA (React) em https://app.quadrillion.ai — auth via WorkOS (hosted login).
+  - Paginas: /login, /signup/verify, /onboarding, /auth/callback, /auth/error
+  - Rotas de auth (backend/WorkOS):
+      GET/POST /api/auth/workos/discover      (descobre empresa/dominio SSO)
+      GET/POST /api/auth/workos/start        (inicia redirect para o WorkOS hosted login)
+      POST     /api/auth/signup/verify       (verificacao de cadastro; form POST)
+      GET      /api/auth/me                  (usuario logado)
+      POST     /api/auth/logout
+      POST     /api/auth/email-verification  /  /api/auth/phone-verification[/confirm]
+      GET      /api/auth/legal/notice
+      /api/auth/orgs/invitations/{id}
+  - Fluxo: /login -> /api/auth/workos/start -> WorkOS (email/senha ou Google) ->
+    /auth/callback (cria o cookie de sessao `session_token`) -> /onboarding -> app.
+  - Criar conta e' manual no browser (eu nao consigo resolver captcha/email). Depois
+    de criada e logada, copie o `session_token` e me mande (item 0).
+  - Sessao principal: cookie `session_token` (HttpOnly, ~312 chars). Outros cookies
+    do browser (quadrillion_consent_required=1, AWSALB/AWSALBCORS dos balanceadores)
+    SAO dispensaveis para a API.
+  - `/api/session/csrf` (GET, com Cookie: session_token=...) -> responde
+    {"csrf_token": "...", "user_id": "<id>", "user_public_id": "...",
+     "workspace_id": "workspace-...", ...} e Set-Cookie:
+       quadrillion_runtime_session=<JWT>
+       quadrillion_runtime_csrf=<mesmo csrf_token>; Max-Age=1800; Path=/; SameSite=lax; Secure
+    Todas as rotas "runtime" (/api/, /v1/computes) exigem esse cookie de runtime
+    (expira ~30 min ou quando a sessao muda) + header `x-csrf-token` + `x-workspace-id`.
+    Se der 401 {"detail":"Runtime routes require authenticated runtime session cookie;
+    bootstrap via /api/session after OAuth login"} -> chamar /api/session/csrf de novo.
+  - Outros endpoints de sessao: /api/session, /api/session/account.
+
+## 2. HEADERS PADRAO (depois do /api/session/csrf)
+  Cookie: session_token=...; quadrillion_runtime_session=...; quadrillion_runtime_csrf=...
+  x-csrf-token: <csrf_token>
+  x-workspace-id: <workspace_id>
+  accept: */* ; origin: https://app.quadrillion.ai
+  referer: https://app.quadrillion.ai/w/<workspace_id>
+  content-type: application/json (quando body JSON)
+
+## 3. ENDPOINTS (app.quadrillion.ai)
+  -- Sessao / conta / workspaces --
+  GET  /api/session/csrf                     -> csrf_token, workspace_id (+ runtime cookies)
+  GET  /api/workspaces                       -> [{workspace_id, name, role, ...}]
+  GET  /api/workspaces/{id}/access           -> grants/share do workspace
+  GET  /api/account/subscription             -> plano + compute:
+        compute: {weekly_allowance:"4.000000", allowance_remaining, granted_total,
+                  total_remaining, used_this_week, resets_at, overage_enabled:false,
+                  rates:[{gpu_type, credits_per_gpu_hour}, ...]}
+  GET  /api/compute-budgets/workspaces/{id}  -> credits {allowance_remaining, period_start/end, ...}
+  GET  /api/account/features, /api/account/compute-usage[/workspaces],
+       /api/account/status, /api/compute-credits, /api/token-credits, /api/account/view-history
+  GET  /api/status/banners, /api/onboarding-checklist, /api/rules, /api/skills?view=summary
+  (billing/upgrade: /api/stripe/checkout-session, /api/stripe/embedded-checkout-session,
+   /api/stripe/portal-session, /api/account/deletion-request)
+
+  -- Computes (GPU/CPU) --
+  GET  /v1/computes?view=full
+        -> {"computes":[{compute_id, kind:"gpu"|"cpu", state:"running"|"starting"|"stopped",
+             gpu_name, gpu_type, gpu_count, vram_gb, vcpus, memory_gb, usd_per_hour,
+             offer_id, pricing:"on_demand"|"spot"|"reserved", started_at, stop_reason,
+             start_error_code, spent_usd, billing:{credits_per_hour,...}, ...}],
+            "is_owner":true,"max_gpu_computes":3}
+        Estado observado: POST cria com state "stopped" -> "starting" -> "running".
+  GET  /v1/computes/gpu-offers
+        -> {"gpus":[{gpu_type,name,vram_gb}], "offers":[{offer_id, gpu_type, gpu_count,
+             vram_gb, vcpus, memory_gb, on_demand_usd_per_hour, spot_usd_per_hour,
+             reserved_usd_per_hour, line:[{pricing,free_gpus,waiting}], ...}]}
+  POST /v1/computes/gpu         body {"offer_id":"a100x1-4c32g","pricing":"on_demand",
+                                      "usd_per_hour":"2.84"}
+        -> 201 {compute_id, kind:"gpu", state:"stopped", gpu_name, usd_per_hour, ...}
+  DELETE /v1/computes/{compute_id}   -> 204 (para/remove o compute; usar p/ nao gastar)
+  POST /v1/computes/heartbeat        -> {"compute_id":...} (heartbeat do compute ativo)
+  GET  /v1/computes/{compute_id}/metrics -> RAM/CPU/box_running do compute
+  CPU compute: vem ligado no workspace (kind "cpu", size "4vcpu", state "running") e
+  NAO e' cobrado do credito (continuou running com credito $0). Tem 16 GB RAM, 4 vCPU,
+  MESMO workspace JFS (/jfs/workspaces/workspace-<id>) — usar p/ downloads/cache GRATIS.
+
+  -- GPU offers observados (17/12/2026; line vazia = sem estoque agora) --
+    l4x1-8c32g           L4  24GB  8vc  32GB  od $1.16  spot $0.70  res $0.94
+    l4x1-16c64g          L4  24GB 16vc  64GB  od $1.55  spot $1.04
+    l4x1-32c128g         L4  24GB 32vc 128GB  od $2.35  spot $1.20
+    l4x2-24c96g          L4x2 48GB 24vc 96GB  od $2.32  spot $1.39
+    l4x4-48c192g         L4x4 96GB 48vc 192GB od $7.79  spot $3.41
+    a100x1-4c32g         A100 80GB 4vc 32GB   od $2.84
+    a100x1-8c64g         A100 80GB 8vc 64GB   od $3.59
+    a100x1-12c170g       A100 80GB 12vc 170GB res $3.14 (free_gpus 10)
+    a100x1-16c128g       A100 80GB 16vc 128GB od $5.09
+    a100x2-8c64g         A100x2 160GB 8vc 64GB od $5.64
+    a100x2-24c340g       A100x2 160GB 24vc 340GB res $6.27 (free 10)
+    a100x4-16c128g       A100x4 320GB 16vc 128GB od $11.23
+    a100x4-48c680g       A100x4 320GB 48vc 680GB res $12.54 (free 10)
+    h100x1-24c256g       H100 80GB 15vc 200GB res $5.04 (free 32)
+    h100x2-48c512g       H100x2 160GB res $10.08 (free 32)
+    h100x4-96c1024g      H100x4 320GB res $20.16 (free 32)
+    h100x8-208c1872g     H100x8 640GB res $40.32 (free 32)
+    rtx_pro_6000x1-32c256g  RTX Pro 6000 96GB 32vc 180GB od $5.54 spot $2.87
+    rtx_pro_6000x2-48c512g  RTX Pro 6000 x2 192GB od $9.45 spot $4.89
+    rtx_pro_6000x4-96c1024g x4 384GB od $18.90 spot $9.85
+    rtx_pro_6000x8-192c2048g x8 768GB od $37.80 spot $21.32
+
+  -- Plano free / credito --
+    Plano free: US$ 4.00 de credito POR SEMANA (usage_limit_period="weekly";
+    resets_at = proxima segunda 09:03 UTC; ex.: 2026-12-24T09:03:16Z).
+    Tabela da assinatura (credits_per_gpu_hour):
+      l4 1.14 | a10g 2.03 | a100_40gb 2.17 | a100/a100_80gb 2.84 | l40s 3.59 |
+      rtx_pro_6000 5.20 | h100 5.99
+    Oferta cobra o preco do offer (ex.: a100x1-4c32g od $2.84/h; spot L4 $0.70/h).
+    overage_enabled=false -> quando total_remaining chega a 0 o GPU PARA SOZINHO
+    (aconteceu as 20:30:00 UTC do dia 17/12; a sessao A100 19:10->20:30 = ~1h).
+    Contas com $4: ~1h de A100 80GB, ~1h25 de a100_40gb, ~3h30 de L4 (1.14/h) ou
+    ~5h40 de L4 spot ($0.70/h), ~40min H100 reserved, ~45min RTX Pro 6000 spot($2.87).
+
+  -- Terminal (WebSocket; e' assim que se roda comandos na maquina) --
+    1) POST /api/terminal/sessions
+       body {"terminal_id":"<uuid4>","cols":200,"rows":50,"compute_id":"<compute_id>"}
+       -> 200 {"terminal_id":"<JWT>", ...}     (JWT, NAO e' o uuid mandado)
+       Obs.: limite de sessoes ativas -> 429 {"detail":"Terminal session limit reached"}.
+       Sempre fechar com DELETE no fim. (Se der 429: DELETE das sessoes antigas.)
+    2) POST /api/terminal/sessions/{JWT}/attachment   (SEM body, SEM content-type;
+       URL termina em /attachment — sem isso da 405)
+       -> 200 {"url":"/api/terminal/stream",
+               "protocols":["quadrillion.terminal.v1","ticket.<JWT>"]}
+    3) WebSocket wss://app.quadrillion.ai/api/terminal/stream?after_seq=0
+       Subprotocolos: ["quadrillion.terminal.v1","ticket.<JWT>"]
+       Header Origin: https://app.quadrillion.ai  (OBRIGATORIO exatamente 1 Origin;
+       sem Origin = 403/400; duplicado = 400 "invalid Origin header: multiple values")
+       Header Cookie: <cookies da conta>
+       MENSAGENS (JSON texto):
+         enviar:  {"type":"input","data":"nohup ... &\n"}
+                  {"type":"resize","cols":200,"rows":50}
+         receber: {"type":"ready","terminal_id":...,"shell":"/bin/bash",...}
+                  {"type":"output","seq":N,"data":"..."}   (ANSI/echo do pty)
+                  {"type":"exit","exit_code":...} / "gap"
+       Protocolo: mandar comando + "\necho <marker>\n" e ler ate o marker aparecer.
+    4) DELETE /api/terminal/sessions/{JWT}  -> 204 (fecha; libera o slot)
+    Extras: POST /api/terminal/create, POST /api/terminal/environment/restart,
+            GET/POST /api/terminal/{id}...
+    Dica: processos em background usar `setsid nohup ... > log 2>&1 < /dev/null &`
+    (fechar/deletar a sessao mata o grupo de processos sem o setsid; com setsid
+    o processo sobrevive e o log fica no workspace).
+
+  -- Notebook/agente (nao precisamos, mas existe) --
+    /api/nb/{notebook_id}/{check,run,sync,summary,kernel/info,widgets}
+    /api/lsp/attachment + wss /api/lsp/stream
+
+## 4. AMBIENTE / DISCO / PERFORMANCE (medido 17/12)
+  - Workspace persistente: /jfs/workspaces/workspace-<id> (~100 GB, /home é ele;
+    NAO existe /project). Sobrevive ao compute GPU parar; acessivel pelo compute CPU.
+  - A100-SXM4-80GB: 4 vCPU, 31 GB RAM, torch 2.11.0+cu128, Python 3.12, CUDA 13.3
+    (driver 610.43.02), internet OK (HF/GitHub 200). `pip install transformers bitsandbytes`.
+  - CPU compute: 4 vCPU, 16 GB RAM, mesmo workspace e venv (/opt/userenv/.venv).
+  - HF: aviso de egress alto na conta jyrrj ("throttled or blocked" se estourar cota);
+    download multi-thread ~45-90 MB/s; leitura de 579 arquivos mmap pelo JFS ~473 s
+    (POR ISSO usar cache memmap unico: startup vira segundos).
+  - A100 treino 533M bs8 bf16 eager: 0.55-0.56 step/s (4.4 samp/s), VRAM reservada
+    84.6 GB com PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True (limite de 80 GB!).
+
+## 5. PREPARO ZERO-DESPERDICIO (scripts prontos)
+  cloud/quad_api.py     cliente multi-conta (accounts/add/budget/offers/computes/
+                        start-gpu/stop-gpu/exec) + terminalWS.
+  cloud/quad_bootstrap_cache.py  roda no CPU (GRATIS): baixa partes do HF e cria cache
+                        memmap no workspace:
+                          cache/codes_<tag>.npy, toks_<tag>.npy [, toks_s_<tag>.npy]
+                          tag general (all-text/general, 584.766 linhas, short+long)
+                          tag old     (land-text/aligned, 125.708 linhas, so long)
+  cloud/quad_train.py   setup <conta> [--which both] [--wait]  -> cache no CPU (free)
+                        status <conta>
+                        run <conta> <533m_old|1b_general> [--wait]
+                          - verifica cache ANTES de ligar GPU (se faltar, bootstrap no CPU)
+                          - calcula --max-minutes seguro pelo credito restante
+                          - inicia a100x1-4c32g on_demand ($2.84/h) via API
+                          - lanca treino detached com save-every=100, upload async HF
+                            (ckpt/<out> no repo jyrrj/ncm-codes-land-pure) e parada
+                            limpa (TIME_LIMIT) antes do credito zerar
+                          - com --wait: monitora, detecta OOM (retry bs/2), para GPU
+  exp22_train_xattn_aligned_400m.py (patch 17/12): cache memmap, --max-minutes,
+     --epochs, upload assíncrono, --short-frac, --data-repo.
+  exp/eval_scales.py: CE/top-1 POR ESCALA de um ckpt (checar se aprendeu todas as
+     escalas) no cache memmap: --ckpt --cache-dir cache --cache-tag general
+     --short-frac 0.5 --n 64 --bs 4 --out eval.json
+
+  PRESETS (dataset/modelo):
+    533m_old  = 533M (d1280 nl20 nh16 tc_nl20) no dataset ANTIGO aligned (125.708),
+                0.5 epoca = 7.857 steps @bs8 eff (base step r005=2000 -> alvo 9857;
+                ~14.300 s = 4,0 h em A100 ~= $11,3 -> ~3 contas free de $4), resume
+                diloco/zo400m_s2/r005_avg.pt (ou ckpt/xattn_533m_old_r006.pt se existir),
+                --scale-weight equal --text-drop 0.1 bf16, save xattn_533m_old_r006.pt
+    1b_general = 1B (d1536 nl28 nh16 tc_nl24 => TX 802.5M + TextCond 227.5M = 1.030B)
+                no dataset NOVO general (584.766, short-frac 0.5 + long),
+                warm start slice do r005 (ou resume ckpt/xattn_1b_general.pt),
+                bs4 default (1B+ativacoes; OOM reduz p/ bs2 automaticamente),
+                default 2000 steps (smoke/validacao) — passar --steps/--epochs p/ alvo maior:
+                0.5 epoca @bs4 = 73.095 steps (~impraticavel so com contas free: ~1h A100
+                = ~2k steps a 0.55 step/s; L4/RTX/mais contas para 0.5 epoca).
+    Cada conta free ($4) = ~1h A100 = ~2.000 steps @bs8 (533M) ou ~3.5h L4.
+    A cada conta: rodar `setup` no CPU (gratis, baixa/cria cache uma vez) e depois `run`
+    (retoma automaticamente do ultimo ckpt xattn_<...>.pt no HF e salva a cada 100 steps).
+
+  Checklist para conta nova:
+    1) criar conta/logar no browser -> abrir workspace (cria o workspace) -> copiar session_token
+    2) python cloud/quad_api.py add <conta> "<token>"  &&  python cloud/quad_api.py accounts
+    3) python cloud/quad_train.py setup <conta> --which both --wait   (CPU free; ~minutos)
+    4) python cloud/quad_train.py run <conta> 533m_old --wait          (gasta ~$X; para antes de zerar)
+       ou run <conta> 1b_general --steps 2000 --wait
+    NUNCA rodar download/treino de cache no GPU; sempre `setup` antes no CPU.
+================================================================================
