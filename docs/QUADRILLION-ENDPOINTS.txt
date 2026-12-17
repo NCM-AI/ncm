@@ -257,23 +257,33 @@
   quando o dataset crescer: quad_train.py setup <conta> --which general --refresh --wait
   (ou run ... --refresh).
 
-## 7. STARTUP <1 MIN + A100 vs L40S + MFU (17/12 noite)
-- Startup do treino na GPU: cache mmap (0s) + r005/ckpt locais prefetchados no CPU free
-  + final salvo local e upload no CPU free depois de stopar GPU -> ~35-55s do ready ao step
-  (log `startup_total`). Reserva de overhead no budget: 2.0 min (533M) / 2.5 min (1B).
-- MFU medido (533M bs8 bf16 eager A100): 4.4 samp/s * ~31 TFLOPs/amostra = ~136 TFLOPS
-  efetivos / 312 TFLOPS (bf16 dense A100) = **~44% MFU**. 1B previsao mesmo MFU:
-  136/57.9 = ~2.35 samp/s (~44% MFU).
-- A100 80GB (US$2.84/h, 312 TF bf16, 80GB HBM2e 2TB/s, sm_80) vs L40S (US$3.59/h se
-  aparecer; ~362 TF bf16, 48GB GDDR6 864 GB/s): por dolar A100 109.9 vs L40S 100.8 TF/$;
-  workload e' limitado por banda de memoria/atencao longa -> A100 ganha na pratica;
-  L40S nao estava na lista de offers de 17/12 (so l4/a100/h100/rtx_pro_6000). Decisao:
-  A100 80GB. RTX Pro 6000 96GB spot $2.87/h: testar 1 smoke run (mesmo preco, mais VRAM).
 
-## 8. META 65% MFU (1B, 1,5M imgs, todo tipo + prompt grande/pequeno)
-- 65% MFU A100 = 203 TFLOPS bf16 -> 1B (57.9 TF/amostra) = 3.50 samp/s ->
-  0,1 epoca (150k) = 11,9 h A100 -> **~9 contas/conta-semanas** (1,36 h uteis/conta);
-  0,25 ep = ~22; 0,5 ep = ~44; 1 ep = ~88. (44%: 13/32/65/129; 55%: 10/26/52/103).
-- Pesquisa de otimizacao p/ 65% em docs/MFU-65-PLAN.md (subagente research).
-- Dados: general todo tipo, prompt grande+pequeno -> short-frac 0.5 + text-drop 0.1.
-  HF all-text ainda com 193 parts (584.766) em 18/12 -> `--refresh` quando 1,5M subir.
+## 7. STARTUP <1 MIN + MFU CORRIGIDO + A100 vs L40S (18/12)
+- Startup GPU: cache mmap (0s) + r005/ckpt locais no CPU free + upload final no CPU free
+  depois de stopar GPU -> ~35-55s do ready ao 1o step (`startup_total`). Overhead reservado:
+  2.0 min (533M) / 2.5 min (1B).
+- FLOPs reais (subagente, opt/ncm_fastpath.flops_per_sample): **27.78 TF/amostra (533M)**,
+  **52.57 TF/amostra (1B)** -> medido 0.55 step/s bs8 (533M) = 122.2 TF/s = **39.2% MFU**
+  (pico A100 bf16 dense 312 TF). Trainer loga `mfu %` e `vram alloc/reserved`.
+- Meta 65% = 202.8 TF/s = 3.86 samp/s (1B) = 7.31 samp/s 533M (0.914 step/s bs8, 1.66x).
+  Realista central 52-62% (teto GEMM80/attn55/overhead10 ~64%); ver docs/MFU-65-PLAN.md.
+- Implementado: trainer `--fastpath 1 --fast2 1 --sdpa auto|flash|mem_eff|math|cudnn`,
+  `--compile default|max-autotune-no-cudagraphs` com warmup protegido/fallback,
+  TORCHINDUCTOR_CACHE_DIR no workspace, PYTORCH_CUDA_ALLOC_CONF;
+  `exp/bench_mfu_a100.py` (P0: sonda SDPA + paridade + A/B 100 steps);
+  `quad_train.py run ... --compile default --fastpath 1 --sdpa flash`.
+- A100 80GB (US$2.84/h, 312 TF, 2 TB/s, 80GB, sm_80) vs L40S (~362 TF, 48GB, 0.86 TB/s,
+  US$3.59/h): por dolar 109.9 vs 100.8 TF/$; workload limitado por banda/atencao longa;
+  L40S nem estava nos offers -> manter **A100 80GB**. RTX Pro 6000 96GB spot $2.87/h:
+  candidato a smoke test (mesmo preco, mais VRAM).
+
+## 8. CONTAS POR 0,1 EPOCA — 1B (52.57 TF/amostra), 1.5M imgs, 1.36 h uteis/conta
+| MFU | 1B samp/s | 0.1 ep | contas | 0.5 ep | contas | 1.0 ep | contas |
+|---|---|---|---|---|---|---|---|
+| 39.2% (hoje) | 2.33 | 17.9 h | ~13 | 89.5 h | ~66 | 179.1 h | ~132 |
+| 55% | 3.26 | 12.8 h | ~9 | 63.8 h | ~47 | 127.6 h | ~94 |
+| 60% | 3.56 | 11.7 h | ~9 | 58.5 h | ~43 | 117.0 h | ~86 |
+| **65% (meta)** | **3.86** | **10.8 h** | **~8** | 54.0 h | ~40 | 108.0 h | ~80 |
+| 70% | 4.15 | 10.0 h | ~7 | 50.1 h | ~37 | 100.3 h | ~74 |
+- 1B = todo tipo de imagem, prompt grande+pequeno (short-frac 0.5 + text-drop 0.1).
+- HF all-text ainda 193 parts = 584.766 em 18/12 -> `setup ... --refresh` quando 1,5M subir.
