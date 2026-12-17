@@ -75,3 +75,26 @@
 - reserva de overhead no budget caiu de 4-6 min para 2.0/2.5 min (+0.5 seguranca)
 - bootstrap/cache no CPU (1x por conta, free) continua ~12 min (0.6M) / ~25-30 min (1.5M):
   e' limite de download (57 GB a ~45 MB/s) e escrita JFS; gratis e persiste pos-reset.
+
+## Meta 65% MFU (mudanca de meta 17/12) — contas por 0,1 epoca
+- 65% MFU na A100 = 0.65 * 312 TFLOPS bf16 dense = **203 TFLOPS efetivos**.
+- 1B = 57.9 TFLOPs/amostra (fwd+bwd) -> 203/57.9 = **3.50 samp/s** (vs 2.35 a 44%).
+- Tempo de 0,1 epoca (150.000 imagens) = 150000/3.50 = 42,857 s = **11.9 h A100**.
+- Horas uteis por conta = 4/2.84 - 3min overhead = **1.36 h/conta/semana**.
+
+| MFU | samp/s | 0.10 ep | contas | 0.25 ep | contas | 0.50 ep | contas | 1.00 ep | contas |
+|---|---|---|---|---|---|---|---|---|---|
+| 44% (medido 533M) | 2.37 | 17.6 h | ~13 | 43.9 h | ~32 | 87.9 h | ~65 | 175.7 h | ~129 |
+| 55% | 2.96 | 14.1 h | ~10 | 35.1 h | ~26 | 70.3 h | ~52 | 140.6 h | ~103 |
+| **65% (meta)** | **3.50** | **11.9 h** | **~9** | 29.7 h | ~22 | 59.5 h | ~44 | 119.0 h | ~88 |
+| 70% | 3.77 | 11.0 h | ~8 | 27.6 h | ~20 | 55.2 h | ~41 | 110.5 h | ~81 |
+
+- **Resposta: a 65% MFU, ~9 contas por 0,1 epoca** (11,9 h A100);
+  0,5 epoca = 59,5 h = ~44 contas; 1 epoca = 119 h = ~88 contas.
+- Isso exige subir de 44% para 65% (plano de otimizacao em docs/MFU-65-PLAN.md; a
+  validar na A100: compile/FlashAttention/SDPA backend/fusao/bs).
+- ATENCAO dataset: no HF `jyrrj/ncm-codes-all-text` (18/12) ainda ha **193 parts =
+  584.766 linhas** (manifest desatualizado). Se os 1,5M ja existem em outro lugar/upload,
+  rodar `setup <conta> --which general --refresh --wait` (CPU free) para refazer o cache;
+  o calculo acima usa 1.500.000 imagens. Tarefa do 1B: todo tipo de imagem, prompt
+  grande + pequeno (short-frac 0.5: caption completa + 4 primeiras palavras), text-drop 0.1.
