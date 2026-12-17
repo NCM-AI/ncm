@@ -228,4 +228,9 @@
     4) python cloud/quad_train.py run <conta> 533m_old --wait          (gasta ~$X; para antes de zerar)
        ou run <conta> 1b_general --steps 2000 --wait
     NUNCA rodar download/treino de cache no GPU; sempre `setup` antes no CPU.
+
+  Ver amostras depois (GPU): NCM_DEV=cuda python exp/sample_cfg2.py --ckpt <baixado>
+      --prompt "a sandy beach with blue ocean" --scales 2.0 --out sample.png
+  Medir por escala (GPU/T4/CPU): NCM_DEV=cuda python exp/eval_scales.py --ckpt <ckpt>
+      --cache-dir cache --cache-tag general --short-frac 0.5 --n 64 --bs 4 --out eval.json
 ================================================================================
