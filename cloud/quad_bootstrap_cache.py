@@ -1,11 +1,13 @@
 """Bootstrap do cache memmap no workspace (rodar no compute CPU = GRATIS).
 
+Streaming: baixa cada parte -> escreve no memmap -> APAGA o blob do cache HF
+(disco de 100 GB: p/ ~1,5M imgs o cache final ~57 GB; baixar tudo antes estouraria).
+
 Cria em `<out>/`:
   general: codes_general.npy uint8[N,5461], toks_general.npy fp16[N,16,512],
-           toks_s_general.npy fp16[N,16,512]  (dataset novo: all-text/general, 584.766)
-  old:     codes_old.npy, toks_old.npy        (dataset antigo: land-text/aligned, 125.708)
+           toks_s_general.npy fp16[N,16,512]  (dataset novo: all-text/general)
+  old:     codes_old.npy, toks_old.npy        (dataset antigo: land-text/aligned)
 
-Le a HF cache (baixa 1x se preciso) e escreve com open_memmap (RAM baixa).
 Uso (no terminal do compute CPU):
   HF_TOKEN=... python -u cloud/quad_bootstrap_cache.py --which general --out cache
   HF_TOKEN=... python -u cloud/quad_bootstrap_cache.py --which old --out cache --old-prefixes aligned
@@ -13,9 +15,11 @@ Uso (no terminal do compute CPU):
 import argparse
 import json
 import os
+import re
 import time
 
 import numpy as np
+import requests
 from huggingface_hub import HfApi, hf_hub_download
 
 TOK = os.environ["HF_TOKEN"]
@@ -46,51 +50,102 @@ def list_parts(api, repo, prefixes, want_short):
     return out
 
 
+def remote_rows(repo, path, tok):
+    """Le so o cabecalho .npy (Range) p/ saber o numero de linhas sem baixar o arquivo."""
+    url = "https://huggingface.co/datasets/%s/resolve/main/%s" % (repo, path)
+    hdr = {"Authorization": "Bearer " + tok}
+    try:
+        r = requests.get(url, headers={**hdr, "Range": "bytes=0-511"}, timeout=60, allow_redirects=False)
+        if r.status_code in (301, 302, 303, 307, 308) and r.headers.get("location"):
+            loc = r.headers["location"]
+            if loc.startswith("/"):
+                loc = "https://huggingface.co" + loc
+            r = requests.get(loc, headers={"Range": "bytes=0-511"}, timeout=60)
+        txt = r.content[:800].decode("latin1", errors="ignore")
+        m = re.search(r"'shape':\s*\((\d+),", txt)
+        if not m:
+            m = re.search(r'"shape":\s*\[?(\d+),', txt)
+        if m:
+            return int(m.group(1))
+    except Exception:
+        pass
+    p = hf_hub_download(repo, path, repo_type="dataset", token=tok)
+    n = int(np.load(p, mmap_mode="r").shape[0])
+    drop_cached(p)
+    return n
+
+
+def drop_cached(p):
+    if not p:
+        return
+    try:
+        real = os.path.realpath(p)
+    except Exception:
+        real = p
+    for f in {p, real}:
+        try:
+            if os.path.exists(f) or os.path.islink(f):
+                os.remove(f)
+        except Exception:
+            pass
+
+
 def build(tag, repo, parts, out_dir, want_short):
     t0 = time.time()
     from concurrent.futures import ThreadPoolExecutor
-
-    def dl(p):
-        return hf_hub_download(repo, p, repo_type="dataset", token=TOK)
-
-    paths = []
-    with ThreadPoolExecutor(8) as ex:
-        # baixa em streaming (mantem ordem): codes+tokens(+short) de cada part
-        def one(part):
-            c, t, s = part
-            cc = hf_hub_download(repo, c, repo_type="dataset", token=TOK)
-            tt = hf_hub_download(repo, t, repo_type="dataset", token=TOK)
-            ss = hf_hub_download(repo, s, repo_type="dataset", token=TOK) if want_short else None
-            return cc, tt, ss
-        for i, res in enumerate(ex.map(one, parts)):
-            paths.append(res)
-            if (i + 1) % 25 == 0 or i + 1 == len(parts):
-                log("download %s %d/%d %.0fs" % (tag, i + 1, len(parts), time.time() - t0))
-    sizes = [np.load(c, mmap_mode="r").shape[0] for c, _, _ in paths]
-    total = int(sum(sizes))
-    log("TOTAL rows", tag, total, "%.0fs" % (time.time() - t0))
-    os.makedirs(out_dir, exist_ok=True)
     from numpy.lib.format import open_memmap
 
+    # 1) total de linhas (so cabecalhos remotos)
+    sizes = [0] * len(parts)
+    with ThreadPoolExecutor(16) as ex:
+        futs = {i: ex.submit(remote_rows, repo, parts[i][0], TOK) for i in range(len(parts))}
+        for i, f in futs.items():
+            sizes[i] = f.result()
+    total = int(sum(sizes))
+    log("TOTAL rows", tag, total, "parts", len(parts), "%.0fs" % (time.time() - t0))
+
+    os.makedirs(out_dir, exist_ok=True)
     cpath = os.path.join(out_dir, "codes_%s.npy" % tag)
     tpath = os.path.join(out_dir, "toks_%s.npy" % tag)
     spath = os.path.join(out_dir, "toks_s_%s.npy" % tag)
     C = open_memmap(cpath, mode="w+", dtype=np.uint8, shape=(total, 5461))
     T = open_memmap(tpath, mode="w+", dtype=np.float16, shape=(total, 16, 512))
     S = open_memmap(spath, mode="w+", dtype=np.float16, shape=(total, 16, 512)) if want_short else None
-    off = 0
-    for i, (c, t, s) in enumerate(paths):
-        m = sizes[i]
-        C[off:off + m] = np.load(c, mmap_mode="r")
-        T[off:off + m] = np.load(t, mmap_mode="r")
-        if want_short:
-            S[off:off + m] = np.load(s, mmap_mode="r")
-        off += m
-        if (i + 1) % 50 == 0 or i + 1 == len(paths):
-            C.flush(); T.flush()
-            if S is not None:
-                S.flush()
-            log("write %s %d/%d rows %d %.0fs" % (tag, i + 1, len(paths), off, time.time() - t0))
+
+    def fetch(part):
+        c, t, s = part
+        pc = hf_hub_download(repo, c, repo_type="dataset", token=TOK)
+        pt = hf_hub_download(repo, t, repo_type="dataset", token=TOK)
+        ps = hf_hub_download(repo, s, repo_type="dataset", token=TOK) if want_short else None
+        return pc, pt, ps
+
+    # 2) streaming: janela de 6 partes baixadas a frente; escreve e apaga o cache HF
+    W = 6
+    with ThreadPoolExecutor(W) as ex:
+        futs = {}
+        for j in range(min(W, len(parts))):
+            futs[j] = ex.submit(fetch, parts[j])
+        off = 0
+        for i in range(len(parts)):
+            pc, pt, ps = futs.pop(i).result()
+            m = sizes[i]
+            C[off:off + m] = np.load(pc, mmap_mode="r")
+            T[off:off + m] = np.load(pt, mmap_mode="r")
+            if want_short:
+                S[off:off + m] = np.load(ps, mmap_mode="r")
+            off += m
+            drop_cached(pc)
+            drop_cached(pt)
+            if ps:
+                drop_cached(ps)
+            j = i + W
+            if j < len(parts):
+                futs[j] = ex.submit(fetch, parts[j])
+            if (i + 1) % 25 == 0 or i + 1 == len(parts):
+                C.flush(); T.flush()
+                if S is not None:
+                    S.flush()
+                log("write %s %d/%d rows %d %.0fs" % (tag, i + 1, len(parts), off, time.time() - t0))
     C.flush(); T.flush()
     del C, T
     if S is not None:
