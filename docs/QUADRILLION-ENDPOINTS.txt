@@ -174,6 +174,10 @@
   - A100-SXM4-80GB: 4 vCPU, 31 GB RAM, torch 2.11.0+cu128, Python 3.12, CUDA 13.3
     (driver 610.43.02), internet OK (HF/GitHub 200). `pip install transformers bitsandbytes`.
   - CPU compute: 4 vCPU, 16 GB RAM, mesmo workspace e venv (/opt/userenv/.venv).
+  - Cache combinado no JFS: leitura SEQUENCIAL ~185 MB/s (codes 17s + toks 52s +
+    toks_s 52s = ~2 min p/ 22,4 GB do general; old 2,75 GB ~15s). Mmap random no JFS
+    e LENTO (~0,78 s/batch!) -> trainer le cache combinado para RAM (--cache-mmap 0).
+    O setup ja prefetcha o r005 no cache HF pelo CPU (free).
   - HF: aviso de egress alto na conta jyrrj ("throttled or blocked" se estourar cota);
     download multi-thread ~45-90 MB/s; leitura de 579 arquivos mmap pelo JFS ~473 s
     (POR ISSO usar cache memmap unico: startup vira segundos).
@@ -187,7 +191,7 @@
                         memmap no workspace:
                           cache/codes_<tag>.npy, toks_<tag>.npy [, toks_s_<tag>.npy]
                           tag general (all-text/general, 584.766 linhas, short+long)
-                          tag old     (land-text/aligned, 125.708 linhas, so long)
+                          tag old     (land-text/aligned, 125.198 linhas, so long)
   cloud/quad_train.py   setup <conta> [--which both] [--wait]  -> cache no CPU (free)
                         status <conta>
                         run <conta> <533m_old|1b_general> [--wait]
@@ -205,8 +209,8 @@
      --short-frac 0.5 --n 64 --bs 4 --out eval.json
 
   PRESETS (dataset/modelo):
-    533m_old  = 533M (d1280 nl20 nh16 tc_nl20) no dataset ANTIGO aligned (125.708),
-                0.5 epoca = 7.857 steps @bs8 eff (base step r005=2000 -> alvo 9857;
+    533m_old  = 533M (d1280 nl20 nh16 tc_nl20) no dataset ANTIGO aligned (125.198),
+                0.5 epoca = 7.825 steps @bs8 eff (base step r005=2000 -> alvo 9825);
                 ~14.300 s = 4,0 h em A100 ~= $11,3 -> ~3 contas free de $4), resume
                 diloco/zo400m_s2/r005_avg.pt (ou ckpt/xattn_533m_old_r006.pt se existir),
                 --scale-weight equal --text-drop 0.1 bf16, save xattn_533m_old_r006.pt
