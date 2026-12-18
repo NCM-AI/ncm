@@ -186,6 +186,7 @@ def main():
     ap.add_argument("--warmup", type=int, default=5)
     ap.add_argument("--nbatches", type=int, default=8)
     ap.add_argument("--probe", type=int, default=1)
+    ap.add_argument("--maxat", type=int, default=0)
     ap.add_argument("--out", default="bench_mfu.json")
     a = ap.parse_args()
 
@@ -218,6 +219,16 @@ def main():
         ce_f = float(NF.loss_fn_fast(net, tc, x, tk, scale_weight="equal"))
         out["parity"] = {"E6": ce_e6, "fast": ce_f, "delta_fast": abs(ce_e6 - ce_f)}
         log("\nparity (fixed batch) E6 %.5f fast %.5f delta %.2e" % (ce_e6, ce_f, abs(ce_e6 - ce_f)))
+        for tag, kw in (("fast_bf16res", dict(bf16_res=True)),
+                        ("fast_contig", dict(contig=True)),
+                        ("fast_bf16res_contig", dict(bf16_res=True, contig=True))):
+            try:
+                ce = float(NF.loss_fn_fast(net, tc, x, tk, scale_weight="equal", **kw))
+                out["parity"][tag] = ce
+                out["parity"]["delta_" + tag] = abs(ce_e6 - ce)
+                log("parity %-20s %.5f delta %.2e" % (tag, ce, abs(ce_e6 - ce)))
+            except Exception as e:
+                log("parity %s erro: %s" % (tag, str(e)[:120]))
         if NF2 is not None:
             try:
                 ce_f2 = float(NF2.loss_fn_fast2(net, tc, x, tk, scale_weight="equal"))
@@ -227,6 +238,7 @@ def main():
             except Exception as e:
                 log("fast2 parity erro:", str(e)[:120])
 
+    from functools import partial
     log("\n=== A/B modos (%d steps cada) ===" % a.steps)
     # A: baseline E6 eager
     bench_mode(net, tc, E6.loss_fn, a, batches, "auto", "eager_E6", out)
@@ -240,12 +252,23 @@ def main():
     bench_mode(net, tc, f_c, a, batches, "auto", "fast_compile", out)
     # D: + flash
     bench_mode(net, tc, f_c, a, batches, "flash", "fast_compile_flash", out)
-    # E: + max-autotune-no-cudagraphs
+    # E: bf16 residual + contig (eager)
+    fn_bc = partial(NF.loss_fn_fast, bf16_res=True, contig=True)
+    bench_mode(net, tc, fn_bc, a, batches, "auto", "fast_bc_eager", out)
+    # F/G: bf16 residual + contig + compile (+flash)
     try:
-        f_m = torch.compile(NF.loss_fn_fast, mode="max-autotune-no-cudagraphs", dynamic=False)
-        bench_mode(net, tc, f_m, a, batches, "auto", "fast_compile_maxat", out)
+        f_bc_c = torch.compile(fn_bc, mode="default", dynamic=False)
     except Exception as e:
-        log("max-autotune erro", str(e)[:120])
+        log("compile bc erro", str(e)[:120]); f_bc_c = fn_bc
+    bench_mode(net, tc, f_bc_c, a, batches, "auto", "fast_bc_compile", out)
+    bench_mode(net, tc, f_bc_c, a, batches, "flash", "fast_bc_compile_flash", out)
+    # H: max-autotune-no-cudagraphs (opcional; lento no compile)
+    if getattr(a, "maxat", 0):
+        try:
+            f_m = torch.compile(NF.loss_fn_fast, mode="max-autotune-no-cudagraphs", dynamic=False)
+            bench_mode(net, tc, f_m, a, batches, "auto", "fast_compile_maxat", out)
+        except Exception as e:
+            log("max-autotune erro", str(e)[:120])
     open(a.out, "w").write(json.dumps(out, indent=1))
     log("SAVED", a.out)
 
