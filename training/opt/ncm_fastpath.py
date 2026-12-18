@@ -92,13 +92,15 @@ def _up_int(codes_prev, sp, s):
     return m.reshape(B, s * s)
 
 
-def _xattn_kv(tc, tok, nh):
+def _xattn_kv(tc, tok, nh, dtype=None):
     """K/V de cross-attention por camada, projetados 1x (usados nos 7 passes).
 
     Matematica identica a `nn.MultiheadAttention(kv, kv, need_weights=False)`:
     in_proj fatiado em q/k/v (so' k/v aqui), out_proj aplicado na query.
     """
     kv = tc.kv(tok)                                  # (B,16,d), como na producao
+    if dtype is not None:
+        kv = kv.to(dtype)
     B, nt, d = kv.shape
     hd = d // nh
     out = []
@@ -114,8 +116,14 @@ def _xattn_kv(tc, tok, nh):
     return out
 
 
-def _encode_fast(net, tc, x, P, xkv, pl=None):
-    """Mesmo encode de `exp6_text_xattn.encode_prefix_xattn`, com xattn-SDPA."""
+def _encode_fast(net, tc, x, P, xkv, pl=None, bf16_res=False, contig=False):
+    """Mesmo encode de `exp6_text_xattn.encode_prefix_xattn`, com xattn-SDPA.
+
+    bf16_res=True: stream residual em bf16 (corta ~6.8GB de ativacoes fp32 em bs8 533M).
+    contig=True: q/k/v contiguos antes do SDPA (flash kernel friendly).
+    """
+    if bf16_res and x.dtype != torch.bfloat16:
+        x = x.to(torch.bfloat16)
     B, L, d = x.shape
     layers = net.blocks.layers
     nh = layers[0].self_attn.num_heads
@@ -128,6 +136,8 @@ def _encode_fast(net, tc, x, P, xkv, pl=None):
         q = q.view(B, L, nh, hd).transpose(1, 2)
         k = k.view(B, L, nh, hd).transpose(1, 2)
         v = v.view(B, L, nh, hd).transpose(1, 2)
+        if contig:
+            q, k, v = q.contiguous(), k.contiguous(), v.contiguous()
         y = _sdpa(q, k, v, P)
         x = x + layer.self_attn.out_proj(y.transpose(1, 2).reshape(B, L, d))
         # cross-attention: SDPA explicito (dropout=0, como o MHA da producao)
@@ -138,6 +148,8 @@ def _encode_fast(net, tc, x, P, xkv, pl=None):
         q2 = F.linear(nq, W[:d], (b[:d] if b is not None else None))
         q2 = q2.view(B, L, nh, hd).transpose(1, 2)
         kk, vv = xkv[i]
+        if contig:
+            q2 = q2.contiguous()
         y2 = F.scaled_dot_product_attention(q2, kk, vv)
         x = x + F.linear(y2.transpose(1, 2).reshape(B, L, d),
                          ca.out_proj.weight, ca.out_proj.bias)
@@ -146,15 +158,17 @@ def _encode_fast(net, tc, x, P, xkv, pl=None):
     return x
 
 
-def logits_fast(net, tc, x, tok):
+def logits_fast(net, tc, x, tok, bf16_res=False, contig=False):
     """Logits por escala — identicos a `exp6_text_xattn.logits` (inclui `net.ln`)."""
     nh = net.blocks.layers[0].self_attn.num_heads
-    xkv = _xattn_kv(tc, tok, nh)
+    xkv = _xattn_kv(tc, tok, nh, dtype=torch.bfloat16 if bf16_res else None)
     B = x.shape[0]
     # tabela lev+pos fundida 1x: pl[p] = lev(lev_table[p]) + pos(pos_ids[p+1])
     pl = net.lev(net.lev_table) + net.pos(net.pos_ids[1:])
     cls = (net.tok.weight[K] + net.pos.weight[0]).view(1, 1, -1).expand(B, 1, -1)
-    h = _encode_fast(net, tc, cls, 1, xkv)
+    if bf16_res:
+        cls = cls.to(torch.bfloat16)
+    h = _encode_fast(net, tc, cls, 1, xkv, bf16_res=bf16_res, contig=contig)
     outs = [net.head(net.ln(h))[:, 0:1]]
     prefix = cls
     for si in range(1, len(SCALES)):
@@ -163,18 +177,23 @@ def logits_fast(net, tc, x, tok):
         prev_off = OFFS[si - 1]
         prev = SCALES[si - 1]
         ce = net.tok(x[:, prev_off:off]) + pl[prev_off:off][None]
+        if bf16_res:
+            ce = ce.to(torch.bfloat16)
         prefix = torch.cat([prefix, ce], 1)
         up = _up_int(x[:, prev_off:off], prev, SCALES[si])
         q = net.tok(up) + pl[off:off + Ls][None]
+        if bf16_res:
+            q = q.to(torch.bfloat16)
         P = prefix.shape[1]
-        h = _encode_fast(net, tc, torch.cat([prefix, q], 1), P, xkv)
+        h = _encode_fast(net, tc, torch.cat([prefix, q], 1), P, xkv, bf16_res=bf16_res, contig=contig)
         outs.append(net.head(net.ln(h))[:, P:])
     return outs
 
 
-def loss_fn_fast(net, tc, x, tok, scale_weight="token", ce_chunk=0):
+def loss_fn_fast(net, tc, x, tok, scale_weight="token", ce_chunk=0,
+                 bf16_res=False, contig=False):
     """CE identica a `exp6_text_xattn.loss_fn` (mesma formula/pesos por escala)."""
-    outs = logits_fast(net, tc, x, tok)
+    outs = logits_fast(net, tc, x, tok, bf16_res=bf16_res, contig=contig)
     B = x.shape[0]
     per = []
     o = 0
