@@ -277,6 +277,18 @@
   L40S nem estava nos offers -> manter **A100 80GB**. RTX Pro 6000 96GB spot $2.87/h:
   candidato a smoke test (mesmo preco, mais VRAM).
 
+
+- Implementado 18/12 (pos-subagente): fastpath com `--bf16-res 1 --contig 1` opcionais;
+  paridade CPU (d=64/batch1): fast dCE=4e-6, contig dCE=4e-6, fast2 dCE=6e-5,
+  bf16_res dCE=1.6e-3 (muda numerica do residual -> so com A/B na GPU e CE acompanhado).
+  `exp/bench_mfu_a100.py` agora testa: eager E6, fast eager, fast+compile (+flash),
+  bc (bf16_res+contig) eager/compile(+flash), maxat opcional (--maxat 1).
+  Ordem na 1a conta com credito: rodar bench (~10-15 min, compile incluso) -> escolher
+  modo vencedor (MFU) -> `quad_train.py run <conta> <preset> --compile <mode> --fastpath 1
+  [--fast2 1] [--bf16-res 1 --contig 1] --sdpa flash --wait` no resto do credito.
+  Meta: >=65% MFU por conta; realista 52-62% (teto ~64% com GEMM80/attn55/overhead10).
+  TORCHINDUCTOR_CACHE_DIR = ~/work/inductor_cache (reusa compile no mesmo workspace).
+
 ## 8. CONTAS POR 0,1 EPOCA — 1B (52.57 TF/amostra), 1.5M imgs, 1.36 h uteis/conta
 | MFU | 1B samp/s | 0.1 ep | contas | 0.5 ep | contas | 1.0 ep | contas |
 |---|---|---|---|---|---|---|---|
