@@ -299,3 +299,14 @@
 | 70% | 4.15 | 10.0 h | ~7 | 50.1 h | ~37 | 100.3 h | ~74 |
 - 1B = todo tipo de imagem, prompt grande+pequeno (short-frac 0.5 + text-drop 0.1).
 - HF all-text ainda 193 parts = 584.766 em 18/12 -> `setup ... --refresh` quando 1,5M subir.
+
+## 9. CORRECAO 1B 18/12 + FAST3
+- 1B valido: **d=1536 nl=27 nh=16 tc_nl=27 = 1.030B** (TX 774.1M + TextCond 255.9M; 51.45 TF/amostra).
+  (d1536 nl28 tc24 era invalido: xa[i] por camada exige tc_nl>=nl.)
+- Contas/0.1 ep (1.5M, 1.36h util/conta): 39.2% ~13; 50% ~10; 55% ~9; 60% ~8; 65% ~8; 70% ~7.
+- fast3: `opt/ncm_fastpath3.py` (`--fastpath 1 --fast3 1`), all-token packing exato;
+  paridade CPU = fast2 (dCE 6e-5); bench inclui fast2_eager/fast3_eager/fast3_bc_compile(_flash).
+- Hardware para menos contas (validar no 1o run): RTX Pro 6000 96GB spot $2.86/h (32 vCPU,
+  180GB RAM, ~500TF bf16 dense=1.6x A100, 96GB cabe 1B bs4/8) e H100 80GB reserved $5.04/h
+  (15 vCPU, 200GB RAM, 989TF bf16=3.17x A100; 1.77x preco -> ~1.8x TF/$); A100x1-12c170g
+  reserved $3.14/h (12 vCPU/170GB, 2 free) alivia dispatch/compile por +$0.30/h.
