@@ -20,6 +20,7 @@ Uso tipico (MI300X, bs8/bs16):
       --out hirespar_512_xattn_aligned_400m.pt > xattn_400m.log 2>&1 &
 """
 import argparse
+import json
 import os
 import sys
 import time
@@ -68,6 +69,21 @@ def list_parts(tok, prefixes=("aligned", "aligned2m")):
 def _dl(args):
     repo, path, tok = args
     return np.load(hf_hub_download(repo, path, repo_type="dataset", token=tok))
+
+
+def _live_meta_path(cache_dir, tag):
+    return os.path.join(cache_dir, "meta_%s.live.json" % tag)
+
+
+def _read_live_meta(cache_dir, tag):
+    p = _live_meta_path(cache_dir, tag)
+    if not os.path.exists(p):
+        return None
+    try:
+        with open(p, "r", encoding="utf-8") as f:
+            return json.load(f)
+    except Exception:
+        return None
 
 
 def load_data(tok, cache_dir, limit=0, prefixes=("aligned", "aligned2m"), tag="2m",
@@ -348,6 +364,41 @@ def main():
     log("data loaded", codes.shape, "short_frac", a.short_frac,
         "toks_s", None if toks_s is None else toks_s.shape, "startup %.1fs" % (time.time() - T0))
 
+    # --- lazy cache (quad_cache_fast.py): wait only for first slice, rest streams ---
+    live = _read_live_meta(a.cache_dir, a.cache_tag)
+    live_ready_state = None
+    if live is not None and int(live.get("ready_rows", 0)) < len(codes):
+        _total = len(codes)
+        if live.get("status") == "error":
+            raise SystemExit("cache live meta error: %s" % live.get("error"))
+        _blk = min(a.data_blocks, 2048) if (a.data_blocks and a.data_blocks > 0) else a.bs
+        _need = min(_total, max(a.bs, _blk))
+        if not a.data_blocks or a.data_blocks <= 0:
+            a.data_blocks = 2048
+            _need = min(_total, max(a.bs, min(2048, _total)))
+            log("LAZY_CACHE active with random mode -> forcing --data-blocks 2048")
+        _t_wait = time.time()
+        _r = int(live.get("ready_rows", 0))
+        while True:
+            _m = _read_live_meta(a.cache_dir, a.cache_tag)
+            if _m is not None:
+                if _m.get("status") == "error":
+                    raise SystemExit("cache live meta error: %s" % _m.get("error"))
+                _r = int(_m.get("ready_rows", 0))
+                if _r >= _total or _m.get("status") == "done":
+                    _r = _total
+                    break
+                if _r >= _need:
+                    break
+            if time.time() - _t_wait > 900:
+                raise SystemExit("timeout waiting first cache slice (%d/%d rows)" % (_r, _total))
+            time.sleep(0.25)
+        log("LAZY_CACHE_READY rows %d/%d wait %.1fs (startup %.1fs)" % (
+            _r, _total, time.time() - _t_wait, time.time() - T0))
+        if _r < _total:
+            live_ready_state = {"ready": _r, "total": _total, "full_logged": False,
+                                "last_warn": 0.0}
+
     size = dict(d=a.d, nl=a.nl, nh=a.nh, tc_nl=a.tc_nl)
     net = TX(K, SCALES, LSUM, d=a.d, nl=a.nl, nh=a.nh)
     tc = E6.TextCond(d=a.d, nh=a.nh, nl=a.tc_nl)
@@ -601,8 +652,51 @@ def main():
     _BS = {"C": None, "T": None, "S": None, "len": 0, "ptr": 0, "perm": None, "bi": 0}
 
     def _load_next_block():
+        nonlocal live_ready_state
         n = len(codes)
         sz = int(a.data_blocks)
+        if live_ready_state is not None:
+            _m = _read_live_meta(a.cache_dir, a.cache_tag)
+            if _m is not None and _m.get("status") == "error":
+                raise RuntimeError("cache live meta error: %s" % _m.get("error"))
+            if _m is None:
+                ready = min(n, int(live_ready_state.get("ready", 0)))
+            elif _m.get("status") == "done":
+                ready = n
+            else:
+                ready = min(n, int(_m.get("ready_rows", 0)))
+            live_ready_state["ready"] = ready
+            if ready < n:
+                # only read blocks fully inside [0, ready); wait if none yet
+                while ready < n and ready < sz:
+                    if time.time() - live_ready_state.get("last_warn", 0) > 10:
+                        log("LAZY_CACHE_WAIT ready %d/%d rows" % (ready, n))
+                        live_ready_state["last_warn"] = time.time()
+                    time.sleep(0.25)
+                    _m = _read_live_meta(a.cache_dir, a.cache_tag) or {}
+                    ready = n if _m.get("status") == "done" else min(n, int(_m.get("ready_rows", 0)))
+                if ready < n:
+                    nfull = ready // sz
+                    bi = int(np.random.randint(0, max(1, nfull)))
+                    s = bi * sz
+                    e = min(ready, s + sz)
+                    Cb = np.array(codes[s:e], dtype=np.uint8)
+                    Tb = np.array(toks[s:e], dtype=np.float16)
+                    Sb = None
+                    if toks_s is not None and a.short_frac > 0:
+                        Sb = np.array(toks_s[s:e], dtype=np.float16)
+                    order = torch.randperm(e - s, generator=g).numpy()
+                    _BS["C"] = Cb[order]
+                    _BS["T"] = Tb[order]
+                    _BS["S"] = Sb[order] if Sb is not None else None
+                    _BS["len"] = int(e - s)
+                    _BS["ptr"] = 0
+                    return
+            if not live_ready_state["full_logged"]:
+                live_ready_state["full_logged"] = True
+                log("LAZY_CACHE_FULL rows %d/%d -> full dataset available (t=%.1fs)" % (
+                    ready, n, time.time() - tw))
+            live_ready_state = None  # fall through to normal full-cache perm
         if _BS["perm"] is None:
             nb = (n + sz - 1) // sz
             _BS["perm"] = torch.randperm(nb, generator=g).numpy()
