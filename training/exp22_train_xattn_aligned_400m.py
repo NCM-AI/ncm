@@ -290,6 +290,10 @@ def main():
                     help="1=residual/kv em bf16 no fastpath (menos VRAM; A/B paridade)")
     ap.add_argument("--contig", type=int, default=0,
                     help="1=q/k/v contiguos antes do SDPA (fastpath)")
+    ap.add_argument("--grad-ckpt", type=int, default=0,
+                    help="1=gradient checkpointing por camada (fast/fast3): menos VRAM, +~25-33%% recompute")
+    ap.add_argument("--optim", default="adamw", choices=["adamw", "adamw8bit"],
+                    help="adamw8bit=bitsandbytes AdamW8bit (estados ~1/4; p/ GPU 24GB)")
     ap.add_argument("--fused", type=int, nargs="?", const=1, default=1)
     ap.add_argument("--matmul-high", type=int, nargs="?", const=1, default=1)
     ap.add_argument("--cache-dir", default=os.path.join(ROOT, "cache"))
@@ -399,8 +403,19 @@ def main():
             "N", len(codes), "eff_bs", a.bs * a.accum)
 
     ps = list(net.parameters()) + list(tc.parameters())
-    opt = torch.optim.AdamW(ps, lr=a.lr, betas=(0.9, 0.95), weight_decay=0.01,
-                            fused=bool(a.fused))
+    opt_kind = "adamw_fused" if a.fused else "adamw"
+    if a.optim == "adamw8bit":
+        try:
+            import bitsandbytes as bnb
+            opt = bnb.optim.AdamW8bit(ps, lr=a.lr, betas=(0.9, 0.95), weight_decay=0.01)
+            opt_kind = "adamw8bit"
+        except Exception as e:
+            log("adamw8bit indisponivel (%s) -> AdamW" % str(e)[:110])
+            opt = torch.optim.AdamW(ps, lr=a.lr, betas=(0.9, 0.95), weight_decay=0.01,
+                                    fused=bool(a.fused))
+    else:
+        opt = torch.optim.AdamW(ps, lr=a.lr, betas=(0.9, 0.95), weight_decay=0.01,
+                                fused=bool(a.fused))
     from functools import partial
     base_fn = partial(E6.loss_fn, scale_weight=a.scale_weight)
     if a.fastpath or a.fast2 or a.fast3:
@@ -409,17 +424,21 @@ def main():
             if a.fast3:
                 import ncm_fastpath3 as NF3
                 base_fn = partial(NF3.loss_fn_fast3, scale_weight=a.scale_weight,
-                                  bf16_res=bool(a.bf16_res), contig=bool(a.contig))
-                log("loss_fn: fast3 (ncm_fastpath3) bf16_res=%d contig=%d" % (a.bf16_res, a.contig))
+                                  bf16_res=bool(a.bf16_res), contig=bool(a.contig),
+                                  grad_ckpt=bool(a.grad_ckpt))
+                log("loss_fn: fast3 (ncm_fastpath3) bf16_res=%d contig=%d grad_ckpt=%d"
+                    % (a.bf16_res, a.contig, a.grad_ckpt))
             elif a.fast2:
                 import ncm_fastpath2 as NF2
                 base_fn = partial(NF2.loss_fn_fast2, scale_weight=a.scale_weight)
-                log("loss_fn: fast2 (ncm_fastpath2)")
+                log("loss_fn: fast2 (ncm_fastpath2); grad_ckpt/bf16_res ignorados no fast2")
             else:
                 import ncm_fastpath as NF
                 base_fn = partial(NF.loss_fn_fast, scale_weight=a.scale_weight,
-                                  bf16_res=bool(a.bf16_res), contig=bool(a.contig))
-                log("loss_fn: fast (ncm_fastpath) bf16_res=%d contig=%d" % (a.bf16_res, a.contig))
+                                  bf16_res=bool(a.bf16_res), contig=bool(a.contig),
+                                  grad_ckpt=bool(a.grad_ckpt))
+                log("loss_fn: fast (ncm_fastpath) bf16_res=%d contig=%d grad_ckpt=%d"
+                    % (a.bf16_res, a.contig, a.grad_ckpt))
         except Exception as e:
             log("fastpath import falhou (%s) -> E6" % str(e)[:120])
     fn, how = maybe_compile(base_fn, a.compile)
@@ -475,8 +494,9 @@ def main():
         _fl = _NFm.flops_per_sample(a.d, a.nl, a.tc_nl, a.nh)["train_tflop"]
     except Exception:
         _fl = 52.57 if n_params > 700e6 else 27.78
-    log("opt fused=%s compile=%s fastpath=%d fast2=%d fast3=%d sdpa=%s amp=%s bs=%d accum=%d lr=%g | %.2f TFLOPs/sample (MFU usa pico 312 TF)"
-        % (bool(a.fused), how, a.fastpath, a.fast2, a.fast3, a.sdpa, a.amp, a.bs, a.accum, a.lr, _fl))
+    log("opt %s compile=%s fastpath=%d fast2=%d fast3=%d sdpa=%s amp=%s bs=%d accum=%d lr=%g grad_ckpt=%d | %.2f TFLOPs/sample (MFU pico 312 TF)"
+        % (opt_kind, how, a.fastpath, a.fast2, a.fast3, a.sdpa, a.amp, a.bs, a.accum, a.lr,
+           a.grad_ckpt, _fl))
 
     # warmup/compile com shapes reais (fallback seguro p/ eager se compile falhar em runtime)
     x0 = torch.from_numpy(codes[:a.bs]).long().to(DEV)
@@ -493,6 +513,9 @@ def main():
         except Exception:
             pass
         fn, how = base_fn, "eager"
+        if a.sdpa not in ("auto", ""):
+            log("retry warmup com sdpa auto (era %s)" % a.sdpa)
+            a.sdpa = "auto"
         opt.zero_grad(set_to_none=True)
         with run_ctx():
             loss = fn(net, tc, x0, t0_)
