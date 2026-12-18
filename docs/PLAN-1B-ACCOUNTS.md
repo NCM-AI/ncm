@@ -1,32 +1,39 @@
 # Calculo de contas free (Quadrillion US$4/semana/conta) para o 1B — CORRIGIDO 18/12
 
-> **Correcao importante (subagente, docs/MFU-65-PLAN.md):** FLOPs de treino reais sao
-> **27.78 TFLOPs/amostra (533M)** e **52.57 TFLOPs/amostra (1B)** (nao 31/57.9; ratio 1.89x).
-> Logo o medido 0.55 step/s bs8 (533M) = 122.2 TF/s = **39.2% MFU** (nao 44%).
-> Formula: `mfu = flops_per_sample * samp/s / 312e12` (pico A100 bf16 dense = 312 TF).
-> O trainer agora loga `mfu %`, `flops_per_sample` e `vram alloc/reserved` direto.
+> **CORRECAO 18/12 (bug de config):** o cross-attn e' indexado por camada (`xa[i]` p/
+> `i in 0..nl-1`), entao **`tc_nl` PRECISA ser >= `nl`**. A config antiga d1536 nl28 tc_nl24
+> crasharia na camada 24. Config 1B valida escolhida: **d=1536, nl=27, nh=16, hd=96,
+> tc_nl=27 -> TX 774.1M + TextCond 255.9M = 1.030B**, **51.45 TFLOPs/amostra** (fwd+bwd).
+> O 533M (d1280 nl20 nh16 tc_nl20) ja era valido (27.74 TF/amostra).
+
+> **Correcao MFU (subagente):** FLOPs reais 27.74 (533M) / 51.45 (1B); medido 0.55 step/s
+> bs8 (533M) = 122.2 TF/s = **39.2% MFU** (pico A100 bf16 dense 312 TF).
+> Formula: `mfu = flops_per_sample * samp/s / 312e12`. Trainer loga `mfu %`.
 
 ## Arquitetura
-- 533M (medido): TX 401.2M + TextCond 131.9M = 533.1M (d1280 nl20 nh16 tc_nl20)
-- 1B (alvo): TX 802.5M + TextCond 227.5M = **1030.0M** (d1536 nl28 nh16 hd96 tc_nl24)
+- 533M (medido): TX 401.2M + TextCond 131.9M = 533.1M (d1280 nl20 nh16 tc_nl20), 27.74 TF/amostra
+- 1B (valido): TX 774.1M + TextCond 255.9M = **1030.0M** (d1536 nl27 nh16 hd96 tc_nl27), 51.45 TF/amostra
 
-## Contas por epoca — 1B (52.57 TFLOPs/amostra), 1.5M imagens, A100 80GB
+## Contas por epoca — 1B (51.45 TF/amostra), 1.5M imagens, A100 80GB
 - 1 conta free = US$4 / US$2.84/h = 1.408 h brutas; startup <1 min + upload final no CPU
   free -> overhead ~3 min -> **1.36 h uteis de treino/conta/semana**.
 - 1B em 1.5M: 0.1 ep = 150.000 imgs; 0.25 ep = 375k; 0.5 ep = 750k; 1.0 ep = 1.5M.
 
-| MFU | 1B samp/s | 533M equiv step/s bs8 | 0.10 ep | contas | 0.25 ep | contas | 0.50 ep | contas | 1.00 ep | contas |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| **39.2% (medido 533M eager)** | 2.33 | 0.55 | 17.9 h | ~13 | 44.8 h | ~33 | 89.5 h | ~66 | 179.1 h | ~132 |
-| 50% | 2.97 | 0.70 | 14.0 h | ~10 | 35.1 h | ~26 | 70.2 h | ~52 | 140.4 h | ~103 |
-| 55% | 3.26 | 0.78 | 12.8 h | ~9 | 31.9 h | ~23 | 63.8 h | ~47 | 127.6 h | ~94 |
-| 60% | 3.56 | 0.84 | 11.7 h | ~9 | 29.3 h | ~22 | 58.5 h | ~43 | 117.0 h | ~86 |
-| **65% (meta)** | **3.86** | **0.91** | **10.8 h** | **~8** | 27.0 h | ~20 | 54.0 h | ~40 | 108.0 h | ~80 |
-| 70% | 4.15 | 0.99 | 10.0 h | ~7 | 25.1 h | ~18 | 50.1 h | ~37 | 100.3 h | ~74 |
-| 60% (bs4 est.) | — | — | — | — | — | — | — | — | — | — |
+| MFU | 1B samp/s | 0.10 ep | contas | 0.25 ep | contas | 0.50 ep | contas | 1.00 ep | contas |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| **39.2% (medido 533M eager)** | 2.38 | 17.5 h |  | 43.8 h  |  32 | 87.6 h  |  65 | 175.3 h  |  129 |
+| 50% | 3.03 | 13.7 h |  | 34.4 h  |  25 | 68.7 h  |  51 | 137.4 h  |  101 |
+| 55% | 3.34 | 12.5 h |  | 31.2 h  |  23 | 62.5 h  |  46 | 124.9 h  |  92 |
+| 60% | 3.64 | 11.5 h |  | 28.6 h  |  21 | 57.3 h  |  42 | 114.5 h  |  84 |
+| **65% (meta)** | 3.94 | 10.6 h |  | 26.4 h  |  19 | 52.9 h  |  39 | 105.7 h  |  78 |
+| 70% | 4.24 | 9.8 h |  | 24.5 h  |  18 | 49.1 h  |  36 | 98.2 h  |  72 |
 
-**Resposta: a 65% MFU, 0,1 epoca = 10,8 h = ~8 contas; 0,5 epoca ~40 contas; 1 epoca ~80.**
-(Se o A/B mostrar 60%: ~9 contas/0,1 ep; 55%: ~9; 50%: ~10. Hoje 39.2%: ~13 contas/0,1 ep.)
+**Resposta: a 65% MFU, 0,1 epoca = 10,6 h = ~8 contas; 0,5 epoca ~39 contas; 1 epoca ~78.**
+(60%: ~8; 55%: ~9; 50%: ~10; hoje 39.2%: ~13 contas/0,1 ep.)
+
+**Fast3 implementado (18/12, `opt/ncm_fastpath3.py`, `--fastpath 1 --fast3 1`)**: all-token
+packing exato (prefixo 1x + 6 escalas de query juntas; 1 loop de camadas em vez de 7);
+paridade CPU igual fast2 (dCE 6e-5); alvo 1.03-1.10x sobre fast2+compile e grafo 3-5x menor.
 
 ## 65% MFU e' possivel? (verdict do subagente)
 - **No limite do que a A100 faz nesse workload.** Teto calculado: GEMM 80% + atencao 55% +
