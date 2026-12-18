@@ -58,6 +58,8 @@ def _encode_fast3(net, tc, xall, pre_len, qinfo, xkv, bf16_res=False, contig=Fal
         qp = q[:, :, :pre_len]
         kp = k[:, :, :pre_len]
         vp = v[:, :, :pre_len]
+        if contig:
+            qp, kp, vp = qp.contiguous(), kp.contiguous(), vp.contiguous()
         yp = F.scaled_dot_product_attention(qp, kp, vp, is_causal=True)
         ys = [yp]
         for (start, Q, P) in qinfo:
