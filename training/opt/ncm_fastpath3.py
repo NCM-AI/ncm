@@ -37,64 +37,73 @@ K = NF.K
 OFFS = NF.OFFS
 
 
-def _encode_fast3(net, tc, xall, pre_len, qinfo, xkv, bf16_res=False, contig=False):
+def _layer_fast3(xall, layer, xa, xkv_i, pre_len, qinfo, contig, bf16):
+    B, L, d = xall.shape
+    nh = layer.self_attn.num_heads
+    hd = d // nh
+    n = _ln(layer.norm1, xall, bf16)
+    qkv = F.linear(n, layer.self_attn.in_proj_weight, layer.self_attn.in_proj_bias)
+    q, k, v = qkv.chunk(3, -1)
+    q = q.view(B, L, nh, hd).transpose(1, 2)
+    k = k.view(B, L, nh, hd).transpose(1, 2)
+    v = v.view(B, L, nh, hd).transpose(1, 2)
+    if contig:
+        q, k, v = q.contiguous(), k.contiguous(), v.contiguous()
+    # prefixo causal 1x (1366 tokens)
+    qp = q[:, :, :pre_len]
+    kp = k[:, :, :pre_len]
+    vp = v[:, :, :pre_len]
+    if contig:
+        qp, kp, vp = qp.contiguous(), kp.contiguous(), vp.contiguous()
+    yp = F.scaled_dot_product_attention(qp, kp, vp, is_causal=True)
+    ys = [yp]
+    for (start, Q, P) in qinfo:
+        qb = q[:, :, start:start + Q]
+        kb = k[:, :, start:start + Q]
+        vb = v[:, :, start:start + Q]
+        kkb = torch.cat([k[:, :, :P], kb], dim=2)
+        vvb = torch.cat([v[:, :, :P], vb], dim=2)
+        if contig:
+            qb = qb.contiguous()
+            kkb = kkb.contiguous()
+            vvb = vvb.contiguous()
+        ys.append(F.scaled_dot_product_attention(qb, kkb, vvb))
+    y = torch.cat(ys, dim=2)
+    xall = xall + layer.self_attn.out_proj(y.transpose(1, 2).reshape(B, L, d))
+    ca = xa.ca
+    W, b = ca.in_proj_weight, ca.in_proj_bias
+    nq = xa.norm(xall)
+    q2 = F.linear(nq, W[:d], (b[:d] if b is not None else None))
+    q2 = q2.view(B, L, nh, hd).transpose(1, 2)
+    if contig:
+        q2 = q2.contiguous()
+    kk2, vv2 = xkv_i
+    y2 = F.scaled_dot_product_attention(q2, kk2, vv2)
+    xall = xall + F.linear(y2.transpose(1, 2).reshape(B, L, d),
+                           ca.out_proj.weight, ca.out_proj.bias)
+    h = layer.linear2(layer.activation(layer.linear1(_ln(layer.norm2, xall, bf16))))
+    return xall + h
+
+
+def _encode_fast3(net, tc, xall, pre_len, qinfo, xkv, bf16_res=False, contig=False,
+                  grad_ckpt=False):
     if bf16_res and xall.dtype != torch.bfloat16:
         xall = xall.to(torch.bfloat16)
-    B, L, d = xall.shape
-    layers = net.blocks.layers
-    nh = layers[0].self_attn.num_heads
-    hd = d // nh
     bf16 = xall.dtype in (torch.bfloat16, torch.float16)
+    layers = net.blocks.layers
+    use_ckpt = grad_ckpt and torch.is_grad_enabled()
+    if use_ckpt:
+        from torch.utils.checkpoint import checkpoint
     for i, layer in enumerate(layers):
-        n = _ln(layer.norm1, xall, bf16)
-        qkv = F.linear(n, layer.self_attn.in_proj_weight, layer.self_attn.in_proj_bias)
-        q, k, v = qkv.chunk(3, -1)
-        q = q.view(B, L, nh, hd).transpose(1, 2)
-        k = k.view(B, L, nh, hd).transpose(1, 2)
-        v = v.view(B, L, nh, hd).transpose(1, 2)
-        if contig:
-            q, k, v = q.contiguous(), k.contiguous(), v.contiguous()
-        # prefixo causal 1x (1366 tokens)
-        qp = q[:, :, :pre_len]
-        kp = k[:, :, :pre_len]
-        vp = v[:, :, :pre_len]
-        if contig:
-            qp, kp, vp = qp.contiguous(), kp.contiguous(), vp.contiguous()
-        yp = F.scaled_dot_product_attention(qp, kp, vp, is_causal=True)
-        ys = [yp]
-        for (start, Q, P) in qinfo:
-            qb = q[:, :, start:start + Q]
-            kb = k[:, :, start:start + Q]
-            vb = v[:, :, start:start + Q]
-            # atencao da query i: prefixo [:P] + proprio bloco
-            kkb = torch.cat([k[:, :, :P], kb], dim=2)
-            vvb = torch.cat([v[:, :, :P], vb], dim=2)
-            if contig:
-                qb = qb.contiguous()
-                kkb = kkb.contiguous()
-                vvb = vvb.contiguous()
-            ys.append(F.scaled_dot_product_attention(qb, kkb, vvb))
-        y = torch.cat(ys, dim=2)
-        xall = xall + layer.self_attn.out_proj(y.transpose(1, 2).reshape(B, L, d))
-        # cross-attention (16 tokens CLIP) em todos os tokens
-        xa = tc.xa[i]
-        ca = xa.ca
-        W, b = ca.in_proj_weight, ca.in_proj_bias
-        nq = xa.norm(xall)
-        q2 = F.linear(nq, W[:d], (b[:d] if b is not None else None))
-        q2 = q2.view(B, L, nh, hd).transpose(1, 2)
-        if contig:
-            q2 = q2.contiguous()
-        kk2, vv2 = xkv[i]
-        y2 = F.scaled_dot_product_attention(q2, kk2, vv2)
-        xall = xall + F.linear(y2.transpose(1, 2).reshape(B, L, d),
-                               ca.out_proj.weight, ca.out_proj.bias)
-        h = layer.linear2(layer.activation(layer.linear1(_ln(layer.norm2, xall, bf16))))
-        xall = xall + h
+        if use_ckpt:
+            xall = checkpoint(_layer_fast3, xall, layer, tc.xa[i], xkv[i],
+                              pre_len, qinfo, contig, bf16, use_reentrant=False)
+        else:
+            xall = _layer_fast3(xall, layer, tc.xa[i], xkv[i], pre_len, qinfo, contig, bf16)
     return xall
 
 
-def logits_fast3(net, tc, x, tok, bf16_res=False, contig=False):
+def logits_fast3(net, tc, x, tok, bf16_res=False, contig=False, grad_ckpt=False):
     nh = net.blocks.layers[0].self_attn.num_heads
     xkv = NF._xattn_kv(tc, tok, nh, dtype=torch.bfloat16 if bf16_res else None)
     B = x.shape[0]
@@ -117,7 +126,8 @@ def logits_fast3(net, tc, x, tok, bf16_res=False, contig=False):
         qinfo.append((pos, Ls, 1 + off))  # P_i = 1 + OFFS[si]
         pos += Ls
     xall = torch.cat([pre] + qlist, dim=1)
-    h = _encode_fast3(net, tc, xall, pre_len, qinfo, xkv, bf16_res=bf16_res, contig=contig)
+    h = _encode_fast3(net, tc, xall, pre_len, qinfo, xkv, bf16_res=bf16_res, contig=contig,
+                      grad_ckpt=grad_ckpt)
     outs = [net.head(net.ln(h[:, 0:1]))]
     for (start, Q, P) in qinfo:
         outs.append(net.head(net.ln(h[:, start:start + Q])))
@@ -125,8 +135,8 @@ def logits_fast3(net, tc, x, tok, bf16_res=False, contig=False):
 
 
 def loss_fn_fast3(net, tc, x, tok, scale_weight="token", ce_chunk=0,
-                  bf16_res=False, contig=False):
-    outs = logits_fast3(net, tc, x, tok, bf16_res=bf16_res, contig=contig)
+                  bf16_res=False, contig=False, grad_ckpt=False):
+    outs = logits_fast3(net, tc, x, tok, bf16_res=bf16_res, contig=contig, grad_ckpt=grad_ckpt)
     B = x.shape[0]
     per = []
     o = 0
