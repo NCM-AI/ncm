@@ -36,6 +36,10 @@ try:
     import ncm_fastpath2 as NF2
 except Exception:
     NF2 = None
+try:
+    import ncm_fastpath3 as NF3
+except Exception:
+    NF3 = None
 
 DEV = "cuda"
 log = lambda *a: print(*a, flush=True)
@@ -237,31 +241,45 @@ def main():
                 log("parity fast2 %.5f delta %.2e" % (ce_f2, abs(ce_e6 - ce_f2)))
             except Exception as e:
                 log("fast2 parity erro:", str(e)[:120])
+        if NF3 is not None:
+            for tag, kw in (("fast3", dict()), ("fast3_bf16res_contig", dict(bf16_res=True, contig=True))):
+                try:
+                    ce_f3 = float(NF3.loss_fn_fast3(net, tc, x, tk, scale_weight="equal", **kw))
+                    out["parity"][tag] = ce_f3
+                    out["parity"]["delta_" + tag] = abs(ce_e6 - ce_f3)
+                    log("parity %-20s %.5f delta %.2e" % (tag, ce_f3, abs(ce_e6 - ce_f3)))
+                except Exception as e:
+                    log("fast3 parity %s erro: %s" % (tag, str(e)[:120]))
 
     from functools import partial
     log("\n=== A/B modos (%d steps cada) ===" % a.steps)
     # A: baseline E6 eager
     bench_mode(net, tc, E6.loss_fn, a, batches, "auto", "eager_E6", out)
-    # B: fastpath eager
+    # B: fastpath/fast2/fast3 eager
     bench_mode(net, tc, NF.loss_fn_fast, a, batches, "auto", "fast_eager", out)
-    # C: fastpath + compile default
+    if NF2 is not None:
+        bench_mode(net, tc, NF2.loss_fn_fast2, a, batches, "auto", "fast2_eager", out)
+    if NF3 is not None:
+        bench_mode(net, tc, NF3.loss_fn_fast3, a, batches, "auto", "fast3_eager", out)
+    # C: fastpath + compile default (+flash)
     try:
         f_c = torch.compile(NF.loss_fn_fast, mode="default", dynamic=False)
     except Exception as e:
         log("compile erro", str(e)[:120]); f_c = NF.loss_fn_fast
     bench_mode(net, tc, f_c, a, batches, "auto", "fast_compile", out)
-    # D: + flash
     bench_mode(net, tc, f_c, a, batches, "flash", "fast_compile_flash", out)
     # E: bf16 residual + contig (eager)
     fn_bc = partial(NF.loss_fn_fast, bf16_res=True, contig=True)
     bench_mode(net, tc, fn_bc, a, batches, "auto", "fast_bc_eager", out)
-    # F/G: bf16 residual + contig + compile (+flash)
-    try:
-        f_bc_c = torch.compile(fn_bc, mode="default", dynamic=False)
-    except Exception as e:
-        log("compile bc erro", str(e)[:120]); f_bc_c = fn_bc
-    bench_mode(net, tc, f_bc_c, a, batches, "auto", "fast_bc_compile", out)
-    bench_mode(net, tc, f_bc_c, a, batches, "flash", "fast_bc_compile_flash", out)
+    # F/G: fast3 + bf16 residual + contig + compile (+flash)
+    if NF3 is not None:
+        fn3 = partial(NF3.loss_fn_fast3, bf16_res=True, contig=True)
+        try:
+            f3_c = torch.compile(fn3, mode="default", dynamic=False)
+        except Exception as e:
+            log("compile fast3 erro", str(e)[:120]); f3_c = fn3
+        bench_mode(net, tc, f3_c, a, batches, "auto", "fast3_bc_compile", out)
+        bench_mode(net, tc, f3_c, a, batches, "flash", "fast3_bc_compile_flash", out)
     # H: max-autotune-no-cudagraphs (opcional; lento no compile)
     if getattr(a, "maxat", 0):
         try:
