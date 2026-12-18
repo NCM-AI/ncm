@@ -116,49 +116,59 @@ def _xattn_kv(tc, tok, nh, dtype=None):
     return out
 
 
-def _encode_fast(net, tc, x, P, xkv, pl=None, bf16_res=False, contig=False):
+def _layer_fast(x, layer, xa, xkv_i, P, bf16, contig):
+    B, L, d = x.shape
+    nh = layer.self_attn.num_heads
+    hd = d // nh
+    n = _ln(layer.norm1, x, bf16)
+    qkv = F.linear(n, layer.self_attn.in_proj_weight, layer.self_attn.in_proj_bias)
+    q, k, v = qkv.chunk(3, -1)
+    q = q.view(B, L, nh, hd).transpose(1, 2)
+    k = k.view(B, L, nh, hd).transpose(1, 2)
+    v = v.view(B, L, nh, hd).transpose(1, 2)
+    if contig:
+        q, k, v = q.contiguous(), k.contiguous(), v.contiguous()
+    y = _sdpa(q, k, v, P)
+    x = x + layer.self_attn.out_proj(y.transpose(1, 2).reshape(B, L, d))
+    ca = xa.ca
+    W, b = ca.in_proj_weight, ca.in_proj_bias
+    nq = xa.norm(x)
+    q2 = F.linear(nq, W[:d], (b[:d] if b is not None else None))
+    q2 = q2.view(B, L, nh, hd).transpose(1, 2)
+    if contig:
+        q2 = q2.contiguous()
+    kk, vv = xkv_i
+    y2 = F.scaled_dot_product_attention(q2, kk, vv)
+    x = x + F.linear(y2.transpose(1, 2).reshape(B, L, d),
+                     ca.out_proj.weight, ca.out_proj.bias)
+    h = layer.linear2(layer.activation(layer.linear1(_ln(layer.norm2, x, bf16))))
+    return x + h
+
+
+def _encode_fast(net, tc, x, P, xkv, pl=None, bf16_res=False, contig=False, grad_ckpt=False):
     """Mesmo encode de `exp6_text_xattn.encode_prefix_xattn`, com xattn-SDPA.
 
     bf16_res=True: stream residual em bf16 (corta ~6.8GB de ativacoes fp32 em bs8 533M).
     contig=True: q/k/v contiguos antes do SDPA (flash kernel friendly).
+    grad_ckpt=True: gradient checkpointing por camada (menos VRAM, +recompute).
     """
     if bf16_res and x.dtype != torch.bfloat16:
         x = x.to(torch.bfloat16)
-    B, L, d = x.shape
     layers = net.blocks.layers
-    nh = layers[0].self_attn.num_heads
-    hd = d // nh
     bf16 = x.dtype in (torch.bfloat16, torch.float16)
+    use_ckpt = grad_ckpt and torch.is_grad_enabled()
+    if use_ckpt:
+        from torch.utils.checkpoint import checkpoint
     for i, layer in enumerate(layers):
-        n = _ln(layer.norm1, x, bf16)
-        qkv = F.linear(n, layer.self_attn.in_proj_weight, layer.self_attn.in_proj_bias)
-        q, k, v = qkv.chunk(3, -1)
-        q = q.view(B, L, nh, hd).transpose(1, 2)
-        k = k.view(B, L, nh, hd).transpose(1, 2)
-        v = v.view(B, L, nh, hd).transpose(1, 2)
-        if contig:
-            q, k, v = q.contiguous(), k.contiguous(), v.contiguous()
-        y = _sdpa(q, k, v, P)
-        x = x + layer.self_attn.out_proj(y.transpose(1, 2).reshape(B, L, d))
-        # cross-attention: SDPA explicito (dropout=0, como o MHA da producao)
-        xa = tc.xa[i]
-        ca = xa.ca
-        W, b = ca.in_proj_weight, ca.in_proj_bias
-        nq = xa.norm(x)
-        q2 = F.linear(nq, W[:d], (b[:d] if b is not None else None))
-        q2 = q2.view(B, L, nh, hd).transpose(1, 2)
-        kk, vv = xkv[i]
-        if contig:
-            q2 = q2.contiguous()
-        y2 = F.scaled_dot_product_attention(q2, kk, vv)
-        x = x + F.linear(y2.transpose(1, 2).reshape(B, L, d),
-                         ca.out_proj.weight, ca.out_proj.bias)
-        h = layer.linear2(layer.activation(layer.linear1(_ln(layer.norm2, x, bf16))))
-        x = x + h
+        if use_ckpt:
+            x = checkpoint(_layer_fast, x, layer, tc.xa[i], xkv[i], P, bf16, contig,
+                           use_reentrant=False)
+        else:
+            x = _layer_fast(x, layer, tc.xa[i], xkv[i], P, bf16, contig)
     return x
 
 
-def logits_fast(net, tc, x, tok, bf16_res=False, contig=False):
+def logits_fast(net, tc, x, tok, bf16_res=False, contig=False, grad_ckpt=False):
     """Logits por escala — identicos a `exp6_text_xattn.logits` (inclui `net.ln`)."""
     nh = net.blocks.layers[0].self_attn.num_heads
     xkv = _xattn_kv(tc, tok, nh, dtype=torch.bfloat16 if bf16_res else None)
@@ -168,7 +178,7 @@ def logits_fast(net, tc, x, tok, bf16_res=False, contig=False):
     cls = (net.tok.weight[K] + net.pos.weight[0]).view(1, 1, -1).expand(B, 1, -1)
     if bf16_res:
         cls = cls.to(torch.bfloat16)
-    h = _encode_fast(net, tc, cls, 1, xkv, bf16_res=bf16_res, contig=contig)
+    h = _encode_fast(net, tc, cls, 1, xkv, bf16_res=bf16_res, contig=contig, grad_ckpt=grad_ckpt)
     outs = [net.head(net.ln(h))[:, 0:1]]
     prefix = cls
     for si in range(1, len(SCALES)):
@@ -185,15 +195,16 @@ def logits_fast(net, tc, x, tok, bf16_res=False, contig=False):
         if bf16_res:
             q = q.to(torch.bfloat16)
         P = prefix.shape[1]
-        h = _encode_fast(net, tc, torch.cat([prefix, q], 1), P, xkv, bf16_res=bf16_res, contig=contig)
+        h = _encode_fast(net, tc, torch.cat([prefix, q], 1), P, xkv, bf16_res=bf16_res,
+                         contig=contig, grad_ckpt=grad_ckpt)
         outs.append(net.head(net.ln(h))[:, P:])
     return outs
 
 
 def loss_fn_fast(net, tc, x, tok, scale_weight="token", ce_chunk=0,
-                 bf16_res=False, contig=False):
+                 bf16_res=False, contig=False, grad_ckpt=False):
     """CE identica a `exp6_text_xattn.loss_fn` (mesma formula/pesos por escala)."""
-    outs = logits_fast(net, tc, x, tok, bf16_res=bf16_res, contig=contig)
+    outs = logits_fast(net, tc, x, tok, bf16_res=bf16_res, contig=contig, grad_ckpt=grad_ckpt)
     B = x.shape[0]
     per = []
     o = 0
