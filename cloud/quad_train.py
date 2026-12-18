@@ -49,7 +49,7 @@ PRESETS = {
         "cache_which": "old",
         "out": "xattn_533m_old_r006.pt",
         "log": "train_533m.log",
-        "bs": 8, "accum": 1, "save_every": 100,
+        "bs": 8, "accum": 1, "save_every": 500,
         "default_epochs": 0.5, "base_steps": 2000, "N": 125198,
         "initial_resume": "diloco/zo400m_s2/r005_avg.pt",
         "warm": None, "warm_mode": "skip",
@@ -64,7 +64,7 @@ PRESETS = {
         "cache_which": "general",
         "out": "xattn_1b_general.pt",
         "log": "train_1b.log",
-        "bs": 4, "accum": 1, "save_every": 100,
+        "bs": 4, "accum": 1, "save_every": 500,
         "default_epochs": None, "default_steps": 2000, "N": 1500000,
         "initial_resume": None,
         "warm": "diloco/zo400m_s2/r005_avg.pt", "warm_mode": "slice",
@@ -162,11 +162,12 @@ def prefetch_cpu(acc, cid, tok, remote_path, local_name, max_min=20):
     return False
 
 
-def upload_final_cpu(acc, cid, tok, out_name, max_min=20):
-    """Sobe ~/work/ckpt/<out_name> -> HF ckpt/<out_name> no CPU (FREE), em background."""
+def upload_final_cpu(acc, cid, tok, out_name, local_name=None, max_min=20):
+    """Sobe ~/work/<local_name> -> HF ckpt/<out_name> no CPU (FREE), em background."""
     remote = "ckpt/" + out_name
-    cmd = ("cd ~/work && setsid nohup python -c \"from huggingface_hub import HfApi; HfApi(token='%s').upload_file(path_or_fileobj='ckpt/%s', path_in_repo='%s', repo_id='%s', repo_type='dataset'); print('UPLOADED_FINAL')\" > final_upload.log 2>&1 < /dev/null & echo UP_STARTED"
-           % (tok, out_name, remote, PURE))
+    local_name = local_name or remote
+    cmd = ("cd ~/work && setsid nohup python -c \"from huggingface_hub import HfApi; HfApi(token='%s').upload_file(path_or_fileobj='%s', path_in_repo='%s', repo_id='%s', repo_type='dataset'); print('UPLOADED_FINAL')\" > final_upload.log 2>&1 < /dev/null & echo UP_STARTED"
+           % (tok, local_name, remote, PURE))
     acc.exec_on(cid, cmd, 25)
     t0 = time.time()
     while time.time() - t0 < max_min * 60:
@@ -296,10 +297,10 @@ def launch_cmd_trainer(acc, gid, P, args, preset_name, bs, accum, save_every, ta
         " ".join(P["data"]),
         " ".join(P["extra"]),
         "--bs %d --accum %d --lr %s --steps %d" % (bs, accum, args.lr, target),
-        "--save-every %d --log-every 10 --no-hf 0" % save_every,
+        "--save-every %d --log-every 50 --no-hf 1" % save_every,
         "--max-minutes %.1f" % train_min,
         "--save-dir ckpt --out %s" % P["out"],
-        "--min-free-gb 0 --fused 1 --prefetch 1 --cache-mmap 1",
+        "--min-free-gb 0 --fused 1 --prefetch 1 --cache-mmap 1 --data-blocks 2048",
         "--compile %s --fastpath %d --fast2 %d --fast3 %d --sdpa %s --bf16-res %d --contig %d" % (
             getattr(args, "compile", "off"), getattr(args, "fastpath", 0),
             getattr(args, "fast2", 0), getattr(args, "fast3", 0), getattr(args, "sdpa", "auto"),
@@ -327,7 +328,7 @@ def monitor(acc, gid, P, args, preset_name, bs, accum, save_every, target, train
     oom_retry = False
     out = ""
     while time.time() < deadline:
-        time.sleep(30)
+        time.sleep(35)
         out = log_tail(acc, gid, P["log"], 12)
         logtxt = out.split("\n---")[0]
         el = (time.time() - t0) / 60.0
@@ -371,6 +372,17 @@ def monitor(acc, gid, P, args, preset_name, bs, accum, save_every, target, train
     out, _ = acc.exec_on(cid_cpu, "test -f ~/work/ckpt/%s && echo HASCKPT || echo NOCKPT" % P["out"], 25)
     if "HASCKPT" in out:
         upload_final_cpu(acc, cid_cpu, tok, P["out"])
+    else:
+        # fallback: ultimo intermediario local (ex.: se parou por erro antes do save final)
+        out2, _ = acc.exec_on(cid_cpu, "cd ~/work && ls -t ckpt/%s.step* 2>/dev/null | head -1" % P["out"], 25)
+        rel = ""
+        for ln in out2.splitlines():
+            ln = ln.strip()
+            if ln.startswith("ckpt/") and ".step" in ln:
+                rel = ln
+        if rel:
+            print("final ausente; subindo ultimo intermediario:", rel, flush=True)
+            upload_final_cpu(acc, cid_cpu, tok, P["out"], local_name=rel)
     print(acc.exec_on(cid_cpu, "cd ~/work && tail -n 8 %s; ls -la ckpt 2>/dev/null" % P["log"], 25)[0])
 
 
