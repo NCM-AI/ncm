@@ -78,7 +78,7 @@ def load_data(tok, cache_dir, limit=0, prefixes=("aligned", "aligned2m"), tag="2
     `cloud/quad_bootstrap_cache.py`). cache_mmap=None => auto: RAM se <= 26 GB, senao
     mmap (com --prefetch a leitura random lenta do JFS fica escondida atras da GPU).
     """
-    need_s = short_frac > 0 or with_short
+    need_s = short_frac > 0
     cpath = os.path.join(cache_dir, "codes_%s.npy" % tag)
     tpath = os.path.join(cache_dir, "toks_%s.npy" % tag)
     spath = os.path.join(cache_dir, "toks_s_%s.npy" % tag)
@@ -298,10 +298,13 @@ def main():
     ap.add_argument("--data-repo", default=TEXT)
     ap.add_argument("--short-frac", type=float, default=0.0,
                     help="fração de amostras com prompt curto (tokens_s, 4 palavras)")
+    ap.add_argument("--data-blocks", type=int, default=2048,
+                    help="0=linhas aleatorias (lento no JFS); N>0=blocos sequenciais de N linhas "
+                         "shuffled na RAM (leitura JFS sequencial ~185MB/s, sem data wait)")
     ap.add_argument("--cache-mmap", type=int, default=-1,
-                    help="-1=auto (RAM se <=26GB senao mmap); 0=RAM; 1=mmap")
+                    help="-1=auto (mmap); 0=RAM; 1=mmap")
     ap.add_argument("--prefetch", type=int, default=1,
-                    help="1=thread prefetch do proximo batch (esconde leitura random do JFS)")
+                    help="1=thread prefetch do proximo batch (esconde leitura do JFS)")
     ap.add_argument("--log-every", type=int, default=50)
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--no-hf", type=int, default=0)
@@ -314,6 +317,9 @@ def main():
                     help="aborta se a GPU tiver menos VRAM livre que isso")
     a = ap.parse_args()
     T0 = time.time()
+    if a.tc_nl < a.nl:
+        raise SystemExit("tc_nl (%d) < nl (%d): cross-attn e' indexado por camada (tc.xa[i]); "
+                         "use tc_nl >= nl" % (a.tc_nl, a.nl))
 
     if a.min_free_gb:
         free, total = torch.cuda.mem_get_info()
@@ -506,6 +512,8 @@ def main():
     tw = time.time()
     step_now = start
 
+    step_ret = "step%s" % start
+
     def _save(step, why=""):
         os.makedirs(a.save_dir, exist_ok=True)
         path = os.path.join(a.save_dir, a.out)
@@ -523,13 +531,36 @@ def main():
                 import shutil
                 shutil.copyfile(upath, path)
                 os.remove(upath)
+            # limpa intermediarios antigos
+            pfx = os.path.basename(path) + ".step"
+            try:
+                for fn in os.listdir(a.save_dir):
+                    if fn.startswith(pfx):
+                        try:
+                            os.remove(os.path.join(a.save_dir, fn))
+                        except Exception:
+                            pass
+            except Exception:
+                pass
             log("SAVED_FINAL", a.out, step, why)
         else:
             if up is not None:
                 up.submit(upath, "ckpt/" + a.out)
+            else:
+                # sem upload mid-run: mantem so o ultimo intermediario local (fallback crash)
+                pfx = os.path.basename(path) + ".step"
+                try:
+                    for fn in os.listdir(a.save_dir):
+                        if fn.startswith(pfx) and fn != os.path.basename(upath):
+                            try:
+                                os.remove(os.path.join(a.save_dir, fn))
+                            except Exception:
+                                pass
+                except Exception:
+                    pass
             log("SAVED", a.out, step, why)
 
-    def _mk_batch_cpu():
+    def _mk_batch_cpu_random():
         idx = torch.randint(0, len(codes), (a.bs,), generator=g).numpy()
         cc = np.array(codes[idx], dtype=np.uint8)
         tt = np.array(toks[idx], dtype=np.float16)
@@ -542,6 +573,59 @@ def main():
             if _m.any():
                 tt[_m] = 0
         return cc, tt
+
+    # --- leitura em BLOCOS sequenciais (JFS ~185MB/s) + shuffle dentro do bloco ---
+    _BS = {"C": None, "T": None, "S": None, "len": 0, "ptr": 0, "perm": None, "bi": 0}
+
+    def _load_next_block():
+        n = len(codes)
+        sz = int(a.data_blocks)
+        if _BS["perm"] is None:
+            nb = (n + sz - 1) // sz
+            _BS["perm"] = torch.randperm(nb, generator=g).numpy()
+            _BS["bi"] = 0
+        bi = int(_BS["perm"][_BS["bi"] % len(_BS["perm"])])
+        _BS["bi"] += 1
+        s = bi * sz
+        e = min(n, s + sz)
+        Cb = np.array(codes[s:e], dtype=np.uint8)
+        Tb = np.array(toks[s:e], dtype=np.float16)
+        Sb = None
+        if toks_s is not None and a.short_frac > 0:
+            Sb = np.array(toks_s[s:e], dtype=np.float16)
+        order = torch.randperm(e - s, generator=g).numpy()
+        _BS["C"] = Cb[order]
+        _BS["T"] = Tb[order]
+        _BS["S"] = Sb[order] if Sb is not None else None
+        _BS["len"] = int(e - s)
+        _BS["ptr"] = 0
+
+    def _mk_batch_cpu_block():
+        if _BS["C"] is None or _BS["ptr"] + a.bs > _BS["len"]:
+            _load_next_block()
+        p = _BS["ptr"]
+        q = p + a.bs
+        cc = _BS["C"][p:q]
+        tt = _BS["T"][p:q]
+        copied = False
+        if _BS["S"] is not None and a.short_frac > 0:
+            ms = torch.rand(a.bs, generator=g).numpy() < a.short_frac
+            if ms.any():
+                if not copied:
+                    tt = np.array(tt, dtype=np.float16, copy=True)
+                    copied = True
+                tt[ms] = _BS["S"][p:q][ms]
+        if a.text_drop > 0:
+            _m = torch.rand(a.bs, generator=g).numpy() < a.text_drop
+            if _m.any():
+                if not copied:
+                    tt = np.array(tt, dtype=np.float16, copy=True)
+                    copied = True
+                tt[_m] = 0
+        _BS["ptr"] = q
+        return cc, tt
+
+    _mk_batch_cpu = _mk_batch_cpu_block if (a.data_blocks and a.data_blocks > 0) else _mk_batch_cpu_random
 
     def _to_dev(cc, tt):
         x = torch.from_numpy(cc).long().to(DEV, non_blocking=True)
@@ -574,14 +658,13 @@ def main():
     t_loop = time.time()
     _stopped = False
     for step in range(start + 1, a.steps + 1):
+        opt.zero_grad(set_to_none=True)   # antes do forward: nao segura grads antigos na RAM/VRAM
         if a.accum <= 1:
             x, tk = _to_dev(*_next_batch())
             with run_ctx():
                 loss = fn(net, tc, x, tk)
-            opt.zero_grad(set_to_none=True)
             _backward(loss)
         else:
-            opt.zero_grad(set_to_none=True)
             for _ in range(a.accum):
                 x, tk = _to_dev(*_next_batch())
                 with run_ctx():
