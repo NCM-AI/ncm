@@ -248,11 +248,14 @@ def run_cycle(cfg, jobs, state, once=False):
             continue
         st["net_err"] = 0
         if status in ACTIVE_STATUSES:
+            was = st.get("state")
             st["state"] = "running"
             st["err_count"] = 0
-            if st.get("active_since") is None:
+            if was != "running":
                 st["active_since"] = now
-                log("%s RUNNING (desde %s, hf_n=%s)" % (key, utc(), n_hf))
+                if st.get("base_hf_n") is None:
+                    st["base_hf_n"] = n_hf
+                log("%s RUNNING (desde %s, hf=%s)" % (key, utc(), str(n_hf)[-36:]))
             continue
         # terminal (complete/error/...)
         st["active_since"] = None
