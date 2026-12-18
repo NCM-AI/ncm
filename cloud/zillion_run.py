@@ -18,6 +18,12 @@ import sys
 import time
 import uuid
 
+try:
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    sys.stderr.reconfigure(encoding="utf-8", errors="replace")
+except Exception:
+    pass
+
 import requests
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -35,9 +41,43 @@ def token():
     raise SystemExit("sem token: defina ZIL_TOKEN ou crie cloud/_zillion_token.txt")
 
 
+ACC_FILE = os.path.join(HERE, "ZILLION_ACCOUNTS.txt")
+
+
+def load_accounts():
+    recs = {}
+    if os.path.exists(ACC_FILE):
+        for line in open(ACC_FILE, encoding="utf-8"):
+            line = line.strip()
+            if not line or line.startswith("#"):
+                continue
+            parts = [p.strip() for p in line.split("|")]
+            if len(parts) >= 2 and parts[0] and parts[1] and parts[1].upper() != "INVALIDO":
+                recs[parts[0]] = {"token": parts[1], "notes": parts[3] if len(parts) > 3 else ""}
+    return recs
+
+
+def get_token(account=None):
+    if account:
+        recs = load_accounts()
+        if account in recs:
+            return recs[account]["token"]
+        raise SystemExit("conta %s nao encontrada/valida em %s" % (account, ACC_FILE))
+    t = os.environ.get("ZIL_TOKEN", "").strip()
+    if t:
+        return t
+    if os.path.exists(TOK_FILE):
+        return open(TOK_FILE).read().strip()
+    recs = load_accounts()
+    if "main" in recs:
+        return recs["main"]["token"]
+    raise SystemExit("sem token: defina ZIL_TOKEN, --account ou cloud/_zillion_token.txt")
+
+
 class Z:
-    def __init__(self):
-        self.t = token()
+    def __init__(self, account=None, token=None):
+        self.t = token or get_token(account)
+        self.account = account
         self.s = requests.Session()
         self.s.headers.update({"Authorization": "Bearer " + self.t,
                                "User-Agent": "ncm-zillion/1.0"})
