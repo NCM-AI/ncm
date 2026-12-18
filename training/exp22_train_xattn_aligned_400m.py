@@ -282,6 +282,8 @@ def main():
                     help="1=usa opt/ncm_fastpath.loss_fn_fast (mesma matematica, menos overhead)")
     ap.add_argument("--fast2", type=int, default=0,
                     help="1=usa opt/ncm_fastpath2.loss_fn_fast2 (prefixo 1x; exige --fastpath 1)")
+    ap.add_argument("--fast3", type=int, default=0,
+                    help="1=usa opt/ncm_fastpath3.loss_fn_fast3 (all-token packing)")
     ap.add_argument("--sdpa", default="auto", choices=["auto", "flash", "mem_eff", "math", "cudnn"],
                     help="forca backend SDPA (testar por shape na A100)")
     ap.add_argument("--bf16-res", type=int, default=0,
@@ -395,10 +397,15 @@ def main():
                             fused=bool(a.fused))
     from functools import partial
     base_fn = partial(E6.loss_fn, scale_weight=a.scale_weight)
-    if a.fastpath or a.fast2:
+    if a.fastpath or a.fast2 or a.fast3:
         sys.path.insert(0, os.path.join(ROOT, "opt"))
         try:
-            if a.fast2:
+            if a.fast3:
+                import ncm_fastpath3 as NF3
+                base_fn = partial(NF3.loss_fn_fast3, scale_weight=a.scale_weight,
+                                  bf16_res=bool(a.bf16_res), contig=bool(a.contig))
+                log("loss_fn: fast3 (ncm_fastpath3) bf16_res=%d contig=%d" % (a.bf16_res, a.contig))
+            elif a.fast2:
                 import ncm_fastpath2 as NF2
                 base_fn = partial(NF2.loss_fn_fast2, scale_weight=a.scale_weight)
                 log("loss_fn: fast2 (ncm_fastpath2)")
@@ -462,8 +469,8 @@ def main():
         _fl = _NFm.flops_per_sample(a.d, a.nl, a.tc_nl, a.nh)["train_tflop"]
     except Exception:
         _fl = 52.57 if n_params > 700e6 else 27.78
-    log("opt fused=%s compile=%s fastpath=%d fast2=%d sdpa=%s amp=%s bs=%d accum=%d lr=%g | %.2f TFLOPs/sample (MFU usa pico 312 TF)"
-        % (bool(a.fused), how, a.fastpath, a.fast2, a.sdpa, a.amp, a.bs, a.accum, a.lr, _fl))
+    log("opt fused=%s compile=%s fastpath=%d fast2=%d fast3=%d sdpa=%s amp=%s bs=%d accum=%d lr=%g | %.2f TFLOPs/sample (MFU usa pico 312 TF)"
+        % (bool(a.fused), how, a.fastpath, a.fast2, a.fast3, a.sdpa, a.amp, a.bs, a.accum, a.lr, _fl))
 
     # warmup/compile com shapes reais (fallback seguro p/ eager se compile falhar em runtime)
     x0 = torch.from_numpy(codes[:a.bs]).long().to(DEV)
