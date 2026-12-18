@@ -284,6 +284,10 @@ def main():
                     help="1=usa opt/ncm_fastpath2.loss_fn_fast2 (prefixo 1x; exige --fastpath 1)")
     ap.add_argument("--sdpa", default="auto", choices=["auto", "flash", "mem_eff", "math", "cudnn"],
                     help="forca backend SDPA (testar por shape na A100)")
+    ap.add_argument("--bf16-res", type=int, default=0,
+                    help="1=residual/kv em bf16 no fastpath (menos VRAM; A/B paridade)")
+    ap.add_argument("--contig", type=int, default=0,
+                    help="1=q/k/v contiguos antes do SDPA (fastpath)")
     ap.add_argument("--fused", type=int, nargs="?", const=1, default=1)
     ap.add_argument("--matmul-high", type=int, nargs="?", const=1, default=1)
     ap.add_argument("--cache-dir", default=os.path.join(ROOT, "cache"))
@@ -400,8 +404,9 @@ def main():
                 log("loss_fn: fast2 (ncm_fastpath2)")
             else:
                 import ncm_fastpath as NF
-                base_fn = partial(NF.loss_fn_fast, scale_weight=a.scale_weight)
-                log("loss_fn: fast (ncm_fastpath)")
+                base_fn = partial(NF.loss_fn_fast, scale_weight=a.scale_weight,
+                                  bf16_res=bool(a.bf16_res), contig=bool(a.contig))
+                log("loss_fn: fast (ncm_fastpath) bf16_res=%d contig=%d" % (a.bf16_res, a.contig))
         except Exception as e:
             log("fastpath import falhou (%s) -> E6" % str(e)[:120])
     fn, how = maybe_compile(base_fn, a.compile)
