@@ -28,14 +28,19 @@ RESULT {"gpu":"NVIDIA A100 80GB PCIe","peak_tf":312.0,"bs":4,"accum":1,"grad_ckp
  "alloc_gb":63.5933,"reserved_gb":63.6507,"warmup_s":31.48,
  "mfu_legacy":53.61,"mfu_fast":50.95,"flops_legacy_tflop":51.4521,"flops_fast_tflop":48.8914}
 ```
-With `--compile max-autotune-no-cudagraphs` (equivalent bench on same A100):
+With `--compile max-autotune-no-cudagraphs` via the universal CLI itself:
 ```
-WARMUP 267.81s loss 5.7932 alloc 55.4GB reserved 55.4GB
-RESULT bs=4 acc=1 gc=0 comp=max-autotune-no-cudagraphs sdpa=flash optim=adamw_fused clip=1 |
-       1.201s/step 0.833 step/s 3.33 samp/s 18194 tok/s MFU 54.9% |
-       alloc 63.6GB reserved 63.6GB
+$ python -m train.ncm_universal.train bench --synthetic 1 --steps 20 \
+    --compile max-autotune-no-cudagraphs --optim adamw_fused --bs 4 --accum 1 \
+    --grad-ckpt 0 --contig 0 --sdpa flash --peak-tf 312
+WARMUP 397.05s loss 5.7056 alloc 56.3GB reserved 56.4GB
+RESULT {"gpu":"NVIDIA A100 80GB PCIe","peak_tf":312.0,"bs":4,"accum":1,"grad_ckpt":0,
+ "optim":"adamw_fused","compile":"compile:max-autotune-no-cudagraphs","sdpa":"flash",
+ "contig":0,"bf16_res":1,"steps":20,"sec_per_step":1.2023,"step_per_s":0.8317,
+ "samp_per_s":3.3270,"alloc_gb":63.59,"reserved_gb":63.65,"warmup_s":397.05,
+ "mfu_legacy":54.87,"mfu_fast":52.13,"flops_legacy_tflop":51.4521,"flops_fast_tflop":48.8914}
 ```
-Torch 2.16.0+cu132 max-autotune-no-cudagraphs: `1.198s/step, 0.835 step/s, 3.337 samp/s, MFU 55.1% legacy / 52.4% fast3`.
+Equivalent bench on torch 2.16.0+cu132 max-autotune: `1.198s/step, 0.835 step/s, 3.34 samp/s, 55.1% legacy / 52.4% fast3`.
 Baseline before this work (torch 2.4.1 bs2x2 gc1 compile): `0.58 step/s = 2.32 samp/s = 38% legacy`, alloc 15.6 GB but compile reserved 79.3 GB.
 A100 improvements: torch>=2.14 removed 79GB compile spike; bs4 gc0 removed 25-33% recompute; fused AdamW cut clip+opt 70→26ms; fast4 layout/LN/contig cuts eager 1.513→1.431s and compiled 1.249→1.230s; max-autotune ~+2.3%.
 
