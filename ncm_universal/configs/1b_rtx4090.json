@@ -1,0 +1,7 @@
+{
+  "name": "1b_rtx4090_24gb",
+  "model": "1b",
+  "peak_tf": 165.2,
+  "preset": {"bs": 2, "accum": 2, "grad_ckpt": 1, "optim": "adamw8bit", "compile": "default", "sdpa": "flash", "sdpa_dispatch": "default", "contig": 0, "bf16_res": 1, "xa_bf16_ln": 1},
+  "notes": "Fallback preset for 24GB (bs2x2 gc1 AdamW8bit; old fast3 benchmark on Zillion 4090: 1.874 samp/s = 58.4% legacy with compile default). fast4/fused/max-autotune not re-measured on a 4090 tonight (Zillion tokens 401; GridShare requires >=Rs48 for 1h reservation, balance Rs24.99). Partial checkpointing K optional via --grad-ckpt K."
+}
