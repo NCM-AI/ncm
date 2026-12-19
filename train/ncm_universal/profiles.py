@@ -9,6 +9,7 @@ PEAK_TF_TABLE = [
     # specific names first; values are dense BF16 (or FP16 for T4) TFLOPS
     ("RTX PRO 6000", 503.8),
     ("RTX PRO 5000", 282.0),       # estimated cut-down Blackwell; confirm/override if exact SKU differs
+    ("RTX A6000", 309.7),
     ("RTX 6000 Ada", 181.8),
     ("RTX 6000", 181.8),
     ("L40S", 181.05),

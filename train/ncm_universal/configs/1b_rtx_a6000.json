@@ -1,0 +1,18 @@
+{
+  "name": "1b_rtx_a6000_48gb",
+  "model": "1b",
+  "peak_tf": 309.7,
+  "preset": {
+    "bs": 2,
+    "accum": 2,
+    "grad_ckpt": 0,
+    "optim": "adamw_fused",
+    "compile": "default",
+    "sdpa": "flash",
+    "contig": 0,
+    "bf16_res": 1,
+    "xa_bf16_ln": 1,
+    "fused_clip": 1
+  },
+  "notes": "Measured on vast_ai RTX A6000 (Ampere sm86, 48GB, provider cap 200W): 2.8642 s/step bs2x2 final split+clip default compile = 1.3966 samp/s = 23.2% legacy / 22.0% fast3 at nominal dense BF16 309.7 TF; raw GEMM 68 TF/s. Not a 60/56 candidate."
+}

@@ -107,3 +107,17 @@ Profile default: flash fwd+bwd ~495ms/2 steps? (≈45% of step); optimizer 11.8m
   - Full step bs5 max-autotune-no-cudagraphs com o mesmmo cache: `1.36047 s/step` -> `3.6752 samp/s` = **60.61% legacy / 57.59% fast3** (`optim=adamw_fused+clip_triton`, loss0 5.731552 identico ao baseline run2).
 - **Split/cat autograd fastpath**: substitui os ~31 slice_backward/zero+scatter por layer por split/cat backward; paridade CPU exata (loss delta 0.0, max grad diff 1.86e-9); GPU eager bs5 validado (`1.4817 s/step`, loss normal); incluido no fastpath default (ganho adicional esperado, nao re-medido em max-autotune por tempo).
 - Conclusao honesta: **limiar aceitavel 60/56 atingido na A100 SXM4 400W** (60.61% legacy / 57.59% fast3). Meta estrita 65% nominal continua nao atingida nas placas com cap de potencia (A100 PCIe 300W ~55%/52%, RTX6000 Ada 300W ~57%/54%, H100 ~43%/41%); 4090/T4 sem teste valido (Zillion fechado, GridShare pago/offline, Quadrillion L4 gratis so 24/12).
+
+
+## 8) RTX A6000 48GB (Ampere) testado via vast_ai/acc7 (~12:10Z)
+- GPU real: NVIDIA RTX A6000, 48GB, poder limite **200W** (max_limit 300W; outra tentativa no mesmo host mostrou 280W), clock max 2100MHz, cap sm86.
+- Final package (split/cat + fused clip) bs2 accum2 gc0 fused compile default: `2.86419 s/step, 1.3966 samp/s`; nominal dense BF16 309.7 TF -> **23.20% legacy / 22.05% fast3**; raw 8192^3 bf16 GEMM medido 68.0 TF/s. Muito abaixo de 60/56; GPU antiga/limitada por potencia, nao candidata.
+
+
+## 9) RTX 6000 Ada 300W com pacote final (19 Dec ~12:20Z, RunPod vast/runpod $0.50-0.56/h)
+- GPU real NVIDIA RTX 6000 Ada Generation 48GB 300W (torch 2.14.1+cu130), bs2 accum2 gc0 fused fast4 contig0 flash compile default:
+  - `--fused-clip 1` (split/cat + fused Triton clip+AdamW): **1.99356 s/step** (30 steps, WARMUP 108s) = 2.0065 samp/s = **56.79% legacy / 53.96% fast3**; cached rerun **2.00572 s/step** = 56.44%/53.63% (`logs/rtxrp_bench.out`; cached output).
+  - `--fused-clip 0` (split/cat + torch clip_grad_norm_ + fused AdamW): **2.04438 s/step** = 55.37% legacy / 52.62% fast3 (fused clip saves ~40-50ms on this node/accum2 step; loss0 identical 5.6171665).
+  - Old pre-split/fused-clip baseline was 1.980-1.987 s (56.9-57.2% legacy/54.1-54.3% fast3); node/thermal variance ~1%. Still below 60/56; need custom xattn/bf16 shadow weights/GELU epilogue for the remaining ~45-65ms (see research report).
+- H100 FA4 feasibility: requires torch>=2.14 + flash-attn-4 b44 via SDPA registry; realistic attention 180→145-165ms gives ~0.44-0.47s (~45-47% legacy/43-45% fast3), still far from 60/56 (needs 0.347-0.353s). Not worth spending acc7 balance >$2-3; documented as physical ceiling.
+- 4090/free GPU availability rechecked: Zillion closed; GridShare balance Rs24.99 and no 4090/5090 available; Quadrillion $0 until 2026-12-24 09:03Z (L4 24GB spot $0.70/h, token expires18:03Z); no new testable 4090.

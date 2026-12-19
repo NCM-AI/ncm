@@ -2,6 +2,18 @@
   "name": "1b_rtx6000ada_48gb",
   "model": "1b",
   "peak_tf": 181.8,
-  "preset": {"bs": 2, "accum": 2, "grad_ckpt": 0, "optim": "adamw_fused", "compile": "default", "sdpa": "flash", "sdpa_dispatch": "default", "contig": 0, "bf16_res": 1, "xa_bf16_ln": 1},
-  "notes": "Measured on vast.ai RTX 6000 Ada 48GB (300W limit): 1.987 s/step, 2.01 samp/s, 56.9% legacy MFU / 54.1% fast3-FLOP MFU. Raw bf16 GEMM 112.3 TF/s (61.8% of nominal at 900 MHz / 299W); model legacy throughput is ~92% of raw sustained GEMM, so nominal 65% (118.2 TF/s) is above the card's sustained GEMM ceiling. Do NOT use max-autotune on this GPU (4.24 s/step measured)."
+  "preset": {
+    "bs": 2,
+    "accum": 2,
+    "grad_ckpt": 0,
+    "optim": "adamw_fused",
+    "compile": "default",
+    "sdpa": "flash",
+    "sdpa_dispatch": "default",
+    "contig": 0,
+    "bf16_res": 1,
+    "xa_bf16_ln": 1,
+    "fused_clip": 1
+  },
+  "notes": "RTX 6000 Ada 48GB 300W (torch 2.14.1+cu130), bs2 accum2 gc0 fused fast4 contig0 flash compile default with final split/cat + fused clip+AdamW: 1.99356 s/step (30 steps)=2.0065 samp/s=56.79% legacy/53.96% fast3; cached rerun 2.00572s=56.44%/53.63%. With --fused-clip 0: 2.04438s=55.37%/52.62% (loss identical). Old baseline 1.98-1.987s. max-autotune-no-cudagraphs on Ada remains much slower (4.24s); cuDNN slower; xattn manual/eff slower. Still below 60/56; remaining gap needs custom xattn/shadow weights/GELU epilogue."
 }
