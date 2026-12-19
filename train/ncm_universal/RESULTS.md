@@ -131,7 +131,7 @@ Profile default: flash fwd+bwd ~495ms/2 steps? (≈45% of step); optimizer 11.8m
   - cached rerun 30 steps: `1.61054 s/step`, `2.4836 samp/s` = **70.29% legacy / 66.79% fast3**
   - CLI `--compile triton-gemm` (cache quente) 30 steps: `1.60880 s/step`, `2.4863 samp/s` = **70.37% legacy / 66.86% fast3** (loss0 5.61668, alloc43.18GB reserved43.27GB).
 - **Meta estrita 65% nominal atingida na RTX 6000 Ada!** Antes (default compile) 1.9936s =56.8%/54.0%.
-- Profile (3 steps): flash fwd+bwd ~? principal; Triton templates fundidos com GELU fwd/bwd (~`triton_tem_fused_gelu_gelu_backward_mm_view` 170ms/3? etc); logs em `logs/rtxopt_gemm_triton.out`, `logs/rtxopt_gemm_triton_r2.out`, `logs/rtxopt_modetest.out`.
+- Profile novo (2 steps profilados, total CUDA 1.616s/step): flash fwd+bwd **420.4ms/step (26.0%)** (s64 ~260-275ms, xattn ~50-60ms, prefix ~32-36ms, s32 ~18-22ms, escalas pequenas ~10-20ms); templates Triton fundidos **~812.9ms top-11 (~50-60% do step)** (FFN+GELU fused ~250ms, LN+addmm ~137ms, QKV/backward fused ~282ms); fused clip+AdamW ~25-30ms; resto ~160-250ms. Logs `logs/rtxopt_gemm_triton.out`, `logs/rtxopt_gemm_triton_r2.log`, `logs/rtxopt_modetest.out`.
 - `profiles/auto_preset`/`train.py` agora selecionam `triton-gemm` automaticamente para RTX 6000 Ada (`--compile triton-gemm` disponivel no CLI).
 
 

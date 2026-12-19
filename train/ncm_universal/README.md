@@ -20,7 +20,7 @@ optional HF DiLoCo multi-account sync, cache/grow loader, and benchmark/probe mo
 - **fused Triton clip+AdamW** (`fused_clip_adamw.py`, default when `--fused-clip 1`): computes exact total norm via `_foreach_norm` and multiplies grads by clip coef inside the AdamW kernel registers, removing the separate 8.2GB `_foreach_mul_` pass; GPU parity states bit-identical/params 7.5e-9; saves ~4-5ms/step on A100 400W (full step 1.3645→1.3605s);
 - split/cat autograd layout in `_layer_fast` (replaces many full-size slice_backward zero+scatter ops with split/cat backward; CPU parity exact; GPU eager verified; enables further savings);
 - optional per-shape cuDNN SDPA for large Q on Hopper (`--sdpa-dispatch cudnn_large`);
-- `torch.compile` (`default` or `max-autotune-no-cudagraphs`) with protected warmup/fallback;
+- `torch.compile` (`default`, `max-autotune-no-cudagraphs`, or **`triton-gemm`** = GEMM-only Triton autotune with fused GELU epilogue) with protected warmup/fallback;
 - no per-step GPU sync in the training loop; logging only every `--log-every`.
 
 ## Measured results (19 Dec 2026, synthetic benchmark unless noted)
@@ -46,15 +46,16 @@ optional HF DiLoCo multi-account sync, cache/grow loader, and benchmark/probe mo
 \** `fast3/fast4 actual FLOPs = 48.891 TFLOP/sample` (prefix once, KV once; 0.9502× legacy).
 \*** raw `8192³` bf16 matmul sustained on the same GPU while monitoring clocks/power.
 
-**Honest MFU ceiling:** tested cards are power-capped: A100 300W sustains 240.7 TF/s
-(1155 MHz, 302.9W), A100 SXM4 400W reaches ~270 TF/s class and measures **60.61% legacy /
-57.59% fast3** with fused clip+AdamW (bs5, max-autotune; cached reruns), RTX 6000 Ada 300W sustains 112.3 TF/s (900 MHz, 299W),
-H100 80GB sustains 714.4 TF/s in our raw GEMM probe. Nominal 65% MFU is **physically above
-the sustained GEMM ceiling on RTX 6000 Ada** (65%×181.8 = 118.2 TF/s legacy > 112.3 TF/s
-raw) and unreachable on A100/H100 without a much faster attention kernel because NCM
-attention is 25% of FLOPs and runs far below GEMM efficiency (flash/cuDNN cannot match
-cuBLAS peak). Relative to measured sustained GEMM: A100 ~68–71%, RTX 6000 Ada ~88–92%,
-H100 ~57–60%. This is documented, not hidden.
+**Honest MFU ceiling (updated after triton-gemm):** RTX 6000 Ada 300W with
+`--compile triton-gemm` now reaches **70.37% legacy / 66.86% fast3** (1.6088 s/step,
+2.4863 samp/s; fused GELU fwd/bwd inside Triton GEMM templates), exceeding the 65%
+nominal target — the earlier raw-GEMM 112.3 TF/s probe understated fused-template
+throughput, so that "physically impossible on RTX 6000 Ada" claim is retracted. A100 300W
+sustains 240.7 TF/s raw at 300W (1155 MHz) and reaches ~55%/52% with max-autotune; A100
+SXM4 400W reaches **60.61% legacy / 57.59% fast3** (bs5 max-autotune + fused clip+AdamW);
+H100 80GB raw GEMM 714.4 TF/s and ~43%/41% with cuDNN, realistic FA4 ceiling ~50-55%.
+A100/H100 remain power/attention-bound and below 65% absent a much faster attention
+kernel or unthrottled hardware.
 
 **T4 16GB is excluded**: sm_75 has no bf16 tensor cores and no Flash/cuDNN SDPA; 1B bf16
 training does not fit 14.56 GiB; it is only usable as an fp16 mechanics/parity harness.
