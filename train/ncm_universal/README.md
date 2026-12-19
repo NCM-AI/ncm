@@ -26,7 +26,8 @@ optional HF DiLoCo multi-account sync, cache/grow loader, and benchmark/probe mo
 | GPU | peak bf16 TF (nominal) | config | step/s | samp/s | legacy MFU* | fast3 MFU** | sustained raw GEMM*** |
 |---|---:|---|---:|---:|---:|---:|---:|
 | A100 80GB PCIe (300W) | 312.0 | bs4 accum1 gc0 fused compile default | 0.813 | 3.25 | **53.6%** | **50.9%** | 240.7 TF/s (77% nom) |
-| A100 80GB PCIe (300W) | 312.0 | + compile max-autotune-no-cudagraphs | 0.833 | 3.33 | **55.0%** | **52.3%** | 240.7 TF/s |
+| A100 80GB PCIe (300W) | 312.0 | + compile max-autotune-no-cudagraphs | 0.832 | 3.33 | **54.9%** | **52.1%** | 240.7 TF/s |
+| A100 80GB PCIe (torch2.16 max-auto) | 312.0 | same with torch 2.16.0+cu132 | 0.835 | 3.34 | **55.1%** | **52.4%** | 240.7 TF/s |
 | RTX 6000 Ada 48GB (300W) | 181.8 | bs2 accum2 gc0 fused compile default | 0.503 | 2.01 | **56.9%** | **54.1%** | 112.3 TF/s (62% nom) |
 | H100 80GB HBM3 (torch2.8) | 989.4 | bs4 accum1 gc0 fused flash | 1.843 | 7.37 | 38.3% | 36.4% | 714.4 TF/s (72% nom) |
 | H100 80GB HBM3 (torch2.8) | 989.4 | + `--sdpa-dispatch cudnn_large` | 2.083 | 8.33 | **43.3%** | **41.2%** | 714.4 TF/s |
