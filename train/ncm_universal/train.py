@@ -122,6 +122,8 @@ def build_parser():
     ap.add_argument("--contig", type=int, default=0)
     ap.add_argument("--xa-bf16-ln", type=int, default=1)
     ap.add_argument("--sdpa-dispatch", default="auto", choices=["auto", "default", "cudnn_large"])
+    ap.add_argument("--xattn-impl", default="sdpa", choices=["sdpa", "manual", "eff"])
+    ap.add_argument("--merge-head", type=int, default=1)
     ap.add_argument("--scale-weight", default="equal", choices=["token", "sqrt", "equal"])
     ap.add_argument("--ce-chunk", type=int, default=0)
     ap.add_argument("--text-drop", type=float, default=0.1)
@@ -189,7 +191,7 @@ def resolve_config(a):
     if a.optim is None:
         a.optim = p.get("optim", "adamw_fused")
     if a.compile is None:
-        a.compile = "default"
+        a.compile = "max-autotune-no-cudagraphs" if ("A100" in info["name"] and not a.cpu) else "default"
     if a.sdpa is None:
         a.sdpa = "flash" if info["flash_sdpa"] else "mem_eff"
     if a.sdpa_dispatch == "auto":
@@ -316,7 +318,8 @@ def run_bench(a, info):
     net.to(DEV).train(); tc.to(DEV).train()
     fn = partial(loss_fn_fast, scale_weight=a.scale_weight, ce_chunk=a.ce_chunk,
                  bf16_res=bool(a.bf16_res), contig=bool(a.contig), grad_ckpt=a.grad_ckpt,
-                 xa_bf16_ln=bool(a.xa_bf16_ln), sdpa_dispatch=a.sdpa_dispatch)
+                 xa_bf16_ln=bool(a.xa_bf16_ln), sdpa_dispatch=a.sdpa_dispatch,
+                 xattn_impl=a.xattn_impl, merge_head=bool(a.merge_head))
     fn, how = maybe_compile(fn, a.compile)
     dtype = torch.bfloat16
     gen = torch.Generator(device=DEV).manual_seed(123)
@@ -373,7 +376,7 @@ def run_bench(a, info):
     resv = (torch.cuda.max_memory_reserved() if DEV == "cuda" else 0) / 1e9
     out = dict(gpu=info["name"], vram_gb=info["vram_gb"], peak_tf=a._peak_tf, torch=info["torch"],
                bs=a.bs, accum=a.accum, grad_ckpt=a.grad_ckpt, optim=kind, compile=how,
-               sdpa=a.sdpa, sdpa_dispatch=a.sdpa_dispatch, contig=a.contig, bf16_res=a.bf16_res,
+               sdpa=a.sdpa, sdpa_dispatch=a.sdpa_dispatch, xattn_impl=a.xattn_impl, merge_head=a.merge_head, contig=a.contig, bf16_res=a.bf16_res,
                steps=a.steps, sec_per_step=dt / a.steps, step_per_s=sps, samp_per_s=samp_s,
                alloc_gb=alloc, reserved_gb=resv, warmup_s=tw, loss0=loss0, **mp)
     log("RESULT " + json.dumps(out))
@@ -451,7 +454,8 @@ def run_train(a, info):
 
     loss_kw = dict(scale_weight=a.scale_weight, ce_chunk=a.ce_chunk,
                    bf16_res=bool(a.bf16_res), contig=bool(a.contig),
-                   grad_ckpt=a.grad_ckpt, xa_bf16_ln=bool(a.xa_bf16_ln), sdpa_dispatch=a.sdpa_dispatch)
+                   grad_ckpt=a.grad_ckpt, xa_bf16_ln=bool(a.xa_bf16_ln), sdpa_dispatch=a.sdpa_dispatch,
+                   xattn_impl=a.xattn_impl, merge_head=bool(a.merge_head))
     fn, how = maybe_compile(partial(loss_fn_fast, **loss_kw), a.compile)
     dtype = torch.bfloat16
     scaler = torch.amp.GradScaler("cuda", enabled=False)

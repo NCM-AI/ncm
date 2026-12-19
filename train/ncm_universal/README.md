@@ -25,26 +25,30 @@ optional HF DiLoCo multi-account sync, cache/grow loader, and benchmark/probe mo
 
 | GPU | peak bf16 TF (nominal) | config | step/s | samp/s | legacy MFU* | fast3 MFU** | sustained raw GEMM*** |
 |---|---:|---|---:|---:|---:|---:|---:|
+| **A100 80GB SXM4 (400W)** | 312.0 | **bs5 accum1 gc0 fused max-autotune-no-cudagraphs** | 0.724 | 3.621 | **59.7%** | **56.7%** | ~270 TF/s scaled; 300W card 240.7 |
+| A100 80GB SXM4 (400W) | 312.0 | bs4 accum1 gc0 fused max-autotune-no-cudagraphs | 0.898 | 3.592 | **59.2%** | **56.3%** | — |
+| A100 80GB SXM4 (400W) | 312.0 | bs4 accum1 gc0 fused compile default | 0.881 | 3.522 | **58.1%** | **55.2%** | — |
 | A100 80GB PCIe (300W) | 312.0 | bs4 accum1 gc0 fused compile default | 0.813 | 3.25 | **53.6%** | **50.9%** | 240.7 TF/s (77% nom) |
 | A100 80GB PCIe (300W) | 312.0 | + compile max-autotune-no-cudagraphs | 0.832 | 3.33 | **54.9%** | **52.1%** | 240.7 TF/s |
 | A100 80GB PCIe (torch2.16 max-auto) | 312.0 | same with torch 2.16.0+cu132 | 0.835 | 3.34 | **55.1%** | **52.4%** | 240.7 TF/s |
 | RTX 6000 Ada 48GB (300W) | 181.8 | bs2 accum2 gc0 fused compile default | 0.503 | 2.01 | **56.9%** | **54.1%** | 112.3 TF/s (62% nom) |
 | H100 80GB HBM3 (torch2.8) | 989.4 | bs4 accum1 gc0 fused flash | 1.843 | 7.37 | 38.3% | 36.4% | 714.4 TF/s (72% nom) |
 | H100 80GB HBM3 (torch2.8) | 989.4 | + `--sdpa-dispatch cudnn_large` | 2.083 | 8.33 | **43.3%** | **41.2%** | 714.4 TF/s |
-| RTX 4090 24GB (prior fast3 bench) | 165.2 | bs2 accum2 gc1 8bit compile default | — | 1.874 | 58.4% | — | not re-measured (no access) |
+| RTX 4090 24GB (prior fast3 bench) | 165.2 | bs2 accum2 gc1 8bit compile default | — | 1.874 | 58.4% | — | not re-measured: Zillion closed; GridShare needs paid top-up/4090 offline |
 
 \* `legacy MFU = 51.452 TFLOP/sample × samp/s / nominal_peak_TF × 100` (historical repo formula).
 \** `fast3/fast4 actual FLOPs = 48.891 TFLOP/sample` (prefix once, KV once; 0.9502× legacy).
 \*** raw `8192³` bf16 matmul sustained on the same GPU while monitoring clocks/power.
 
 **Honest MFU ceiling:** tested cards are power-capped: A100 300W sustains 240.7 TF/s
-(1155 MHz, 302.9W), RTX 6000 Ada 300W sustains 112.3 TF/s (900 MHz, 299W), H100 80GB
-sustains 714.4 TF/s in our raw GEMM probe. Nominal 65% MFU is **physically above the
-sustained GEMM ceiling on RTX 6000 Ada** (65%×181.8 = 118.2 TF/s legacy > 112.3 TF/s raw)
-and unreachable on A100/H100 without a much faster attention kernel because NCM attention
-is 25% of FLOPs and runs far below GEMM efficiency (flash/cuDNN cannot match cuBLAS
-peak). Relative to measured sustained GEMM: A100 ~68–71%, RTX 6000 Ada ~88–92%, H100
-~57–60%. This is documented, not hidden.
+(1155 MHz, 302.9W), A100 SXM4 400W reaches ~270 TF/s class and measures 59.7% legacy /
+56.7% fast3 (bs5, max-autotune), RTX 6000 Ada 300W sustains 112.3 TF/s (900 MHz, 299W),
+H100 80GB sustains 714.4 TF/s in our raw GEMM probe. Nominal 65% MFU is **physically above
+the sustained GEMM ceiling on RTX 6000 Ada** (65%×181.8 = 118.2 TF/s legacy > 112.3 TF/s
+raw) and unreachable on A100/H100 without a much faster attention kernel because NCM
+attention is 25% of FLOPs and runs far below GEMM efficiency (flash/cuDNN cannot match
+cuBLAS peak). Relative to measured sustained GEMM: A100 ~68–71%, RTX 6000 Ada ~88–92%,
+H100 ~57–60%. This is documented, not hidden.
 
 **T4 16GB is excluded**: sm_75 has no bf16 tensor cores and no Flash/cuDNN SDPA; 1B bf16
 training does not fit 14.56 GiB; it is only usable as an fp16 mechanics/parity harness.
@@ -61,7 +65,7 @@ pip install numpy requests huggingface_hub==0.26.5 hf_xet
 # 1) synthetic benchmark (no dataset/cache needed)
 python -m train.ncm_universal.train bench --model 1b --synthetic 1 \
   --steps 50 --compile default --optim adamw_fused --bs 4 --accum 1 --grad-ckpt 0 --contig 0 --sdpa flash
-# A100 max MFU:  --compile max-autotune-no-cudagraphs   (compile ~4-7 min; cached per TORCHINDUCTOR_CACHE_DIR)
+# A100 max MFU:  --compile max-autotune-no-cudagraphs --bs 5 (80GB fits ~76GB; compile ~4-7 min; cached)
 # H100:          --sdpa-dispatch cudnn_large
 # RTX 6000 Ada / 4090: use --bs 2 --accum 2 (48GB gc0; 24GB --grad-ckpt 1 --optim adamw8bit)
 

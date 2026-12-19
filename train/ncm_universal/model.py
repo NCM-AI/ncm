@@ -20,4 +20,4 @@ class TextCond(nn.Module):
         self.xa = nn.ModuleList([XAttn(d, nh) for _ in range(nl)])
 
     def kv(self, tok):
-        return self.proj(tok.float()) + self.pos[None]
+        return (self.proj(tok).float() + self.pos[None]).to(tok.dtype)

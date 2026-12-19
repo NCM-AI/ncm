@@ -1,7 +1,0 @@
-{
-  "name": "1b_h100_80gb_hbm3",
-  "model": "1b",
-  "peak_tf": 989.4,
-  "preset": {"bs": 4, "accum": 1, "grad_ckpt": 0, "optim": "adamw_fused", "compile": "default", "sdpa": "flash", "sdpa_dispatch": "cudnn_large", "contig": 0, "bf16_res": 1, "xa_bf16_ln": 1},
-  "notes": "Measured on RunPod H100 80GB HBM3 (torch 2.8.0+cu128): flash-only 0.543 s/step (7.37 samp/s, 38.3% legacy); per-shape cuDNN for Q>=512 (--sdpa-dispatch cudnn_large) 0.480 s/step (8.33 samp/s, 43.3% legacy / 41.2% fast3). Raw bf16 GEMM 714.4 TF/s (72.2% of nominal at 1455 MHz / 337W; model legacy ~60% of raw GEMM)."
-}

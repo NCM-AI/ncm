@@ -101,7 +101,9 @@ def auto_preset(info, model="1b"):
         return p
     # 1B presets (measured 18-19 Dec 2026)
     if vram >= 70:
-        p.update(bs=4, accum=1, grad_ckpt=0, optim="adamw_fused")
+        # A100 80GB bs5 fits (~76GB) and measured 59.7% legacy / 56.7% fast3 on 400W SXM
+        bs = 5 if ("A100" in (info.get("name") or "") and vram >= 79) else 4
+        p.update(bs=bs, accum=1, grad_ckpt=0, optim="adamw_fused")
     elif vram >= 44:
         p.update(bs=2, accum=2, grad_ckpt=0, optim="adamw_fused")
     elif vram >= 28:

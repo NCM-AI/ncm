@@ -79,3 +79,18 @@ Profile default: flash fwd+bwd ~495ms/2 steps? (≈45% of step); optimizer 11.8m
 - **RTX 6000 Ada provider path**: `shadeform` launch succeeded but workload runner failed (`sh: 5: source: not found`, image shell); `vast_ai` SSH via platform `upload_file` to `/root/.ssh/authorized_keys` worked (used for final test); `lambda_cloud` had wrong image/proxy behavior.
 - **H100 template** `deepseek-r1` image includes vLLM server (killed PID to free 16GB); base torch 2.8.0+cu128 works; no venv needed.
 - Account acc7 (free quota $25) spend for these tests: ~$5.7 total (A100 ~2h, RTX6000 ~35min, H100 ~20min); remaining ~$19 was left.
+
+
+## 6) A100 SXM4 80GB 400W / final targeted tests (19 Dec 2026)
+- **A100 SXM4 400W** (production acc4, torch 2.14.1+cu130), bs4 accum1 gc0 fused fast4 contig0 flash:
+  - compile default: `1.1356 s/step, 3.522 samp/s, 58.09% legacy / 55.20% fast3` (loss0 5.7063).
+  - compile max-autotune-no-cudagraphs: `1.1136 s/step, 3.592 samp/s, 59.24% legacy / 56.29% fast3` (profile cached run 1.1113 s, 59.36%/56.40%).
+- **bs5 accum1 max-autotune-no-cudagraphs** on the same 400W A100 (alloc 76.06GB / reserved 76.16GB of 85.1GB):
+  - `1.3807 s/step (5 samples), 3.6213 samp/s, 59.72% legacy / 56.75% fast3`, loss0 5.7308.
+  - This is within 0.5% of the 60% legacy target and above 56% fast3 (acceptable threshold 60/56 near-met; strict 65% still power/attention-bound).
+- Profile max-autotune 400W (2 steps): flash fwd+bwd ~399 ms/step; Triton template GEMMs ~369 ms/step (GELU already fused into `triton_tem_fused_...addmm_gelu`); ATen mm ~188 ms/step; fused LN ~17.5 ms; total CUDA step ~1.104 s vs wall 1.111 s.
+- `merge_head=0` vs `merge_head=1` on A100 300W default compile: 1.25029 vs 1.25059 s (neutral; both kept; merged head default 1).
+- `xattn_impl=manual` and `xattn_impl=eff` on RTX6000 Ada full compiled model were slower than flash SDPA (1.9917 / 1.9959 vs 1.980-1.987 s), kept default sdpa.
+- `TORCHINDUCTOR_MAX_AUTOTUNE_GEMM_BACKENDS=ATEN,TRITON,CUTLASS` on A100 300W: 1.2338 s/step, 53.46% legacy (slower than ATEN,TRITON default max-autotune 1.202 s); discarded.
+- RTX 6000 Ada 48GB repeated default compile bs2×accum2: 1.980 s/step, 2.020 samp/s, 57.18% legacy / 54.33% fast3 (profile: flash ~533 ms, GEMM ~1.14 s, optimizer 35.8 ms, LN 60.5 ms, GELU 53 ms, copies 28.7 ms); max-autotune-no-cudagraphs remains much slower (4.24 s).
+- Available test GPU blockers verified again: Zillion public beta closed; GridShare balance Rs24.99, RTX4090 ₹48/h offline/min reservation; Quadrillion $0 resets 2026-12-24 09:03Z (L4 24GB spot $0.70/h, free $4 window to 18:03Z); ai-sandbox has no 4090/5090; cheap vast_ai A100 offers observed were 40GB PCIe/SXM variants (270W/250W, disk 30-50GB), not suitable for 1B bs4 training/cache.

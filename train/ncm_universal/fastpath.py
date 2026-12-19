@@ -67,10 +67,12 @@ def _xattn_kv(tc, tok, nh, dtype=None):
         ca = xa.ca
         W = ca.in_proj_weight
         b = ca.in_proj_bias
-        wk, bk = W[d:2 * d], (b[d:2 * d] if b is not None else None)
-        wv, bv = W[2 * d:], (b[2 * d:] if b is not None else None)
-        kk = F.linear(kv, wk, bk).view(B, nt, nh, hd).transpose(1, 2)
-        vv = F.linear(kv, wv, bv).view(B, nt, nh, hd).transpose(1, 2)
+        wkv = W[d:]
+        bkv = b[d:] if b is not None else None
+        kkv = F.linear(kv, wkv, bkv)
+        kk, vv = kkv.chunk(2, -1)
+        kk = kk.view(B, nt, nh, hd).transpose(1, 2)
+        vv = vv.view(B, nt, nh, hd).transpose(1, 2)
         out.append((kk, vv))
     return out
 
@@ -92,7 +94,7 @@ def _sdpa_dispatch_call(q, k, v, is_causal=False, sdpa_dispatch="default"):
 
 
 def _layer_fast(xall, layer, xa, xkv_i, pre_len, qinfo, contig, bf16, xa_bf16_ln=True,
-                sdpa_dispatch="default"):
+                sdpa_dispatch="default", xattn_impl="sdpa"):
     B, L, d = xall.shape
     nh = layer.self_attn.num_heads
     hd = d // nh
@@ -132,7 +134,19 @@ def _layer_fast(xall, layer, xa, xkv_i, pre_len, qinfo, contig, bf16, xa_bf16_ln
     if contig:
         q2 = q2.contiguous()
     kk2, vv2 = xkv_i
-    y2 = _sdpa_dispatch_call(q2, kk2, vv2, False, sdpa_dispatch)
+    if xattn_impl == "manual":
+        sc = torch.matmul(q2, kk2.transpose(-2, -1)) * (hd ** -0.5)
+        pr = torch.softmax(sc, dim=-1, dtype=torch.float32).to(q2.dtype)
+        y2 = torch.matmul(pr, vv2)
+    elif xattn_impl == "eff":
+        try:
+            from torch.nn.attention import sdpa_kernel, SDPBackend
+            with sdpa_kernel([SDPBackend.EFFICIENT_ATTENTION]):
+                y2 = F.scaled_dot_product_attention(q2, kk2, vv2, is_causal=False)
+        except Exception:
+            y2 = _sdpa_dispatch_call(q2, kk2, vv2, False, sdpa_dispatch)
+    else:
+        y2 = _sdpa_dispatch_call(q2, kk2, vv2, False, sdpa_dispatch)
     xall = xall + F.linear(y2.transpose(1, 2).reshape(B, L, d),
                            ca.out_proj.weight, ca.out_proj.bias)
     h = layer.linear2(layer.activation(layer.linear1(_ln(layer.norm2, xall, bf16))))
@@ -140,7 +154,7 @@ def _layer_fast(xall, layer, xa, xkv_i, pre_len, qinfo, contig, bf16, xa_bf16_ln
 
 
 def _encode_fast(net, tc, xall, pre_len, qinfo, xkv, bf16_res=False, contig=False,
-                 grad_ckpt=0, xa_bf16_ln=True, sdpa_dispatch="default"):
+                 grad_ckpt=0, xa_bf16_ln=True, sdpa_dispatch="default", xattn_impl="sdpa"):
     if bf16_res and xall.dtype != torch.bfloat16:
         xall = xall.to(torch.bfloat16)
     bf16 = xall.dtype in (torch.bfloat16, torch.float16)
@@ -158,15 +172,15 @@ def _encode_fast(net, tc, xall, pre_len, qinfo, xkv, bf16_res=False, contig=Fals
         if use_ckpt and i < n_ck:
             xall = checkpoint(_layer_fast, xall, layer, tc.xa[i], xkv[i],
                               pre_len, qinfo, contig, bf16, xa_bf16_ln, sdpa_dispatch,
-                              use_reentrant=False)
+                              xattn_impl, use_reentrant=False)
         else:
             xall = _layer_fast(xall, layer, tc.xa[i], xkv[i], pre_len, qinfo,
-                               contig, bf16, xa_bf16_ln, sdpa_dispatch)
+                               contig, bf16, xa_bf16_ln, sdpa_dispatch, xattn_impl)
     return xall
 
 
-def logits_fast(net, tc, x, tok, bf16_res=False, contig=False, grad_ckpt=0,
-                xa_bf16_ln=True, sdpa_dispatch="default"):
+def _forward_h(net, tc, x, tok, bf16_res=False, contig=False, grad_ckpt=0,
+               xa_bf16_ln=True, sdpa_dispatch="default", xattn_impl="sdpa"):
     nh = net.blocks.layers[0].self_attn.num_heads
     xkv = _xattn_kv(tc, tok, nh, dtype=torch.bfloat16 if bf16_res else None)
     B = x.shape[0]
@@ -189,7 +203,16 @@ def logits_fast(net, tc, x, tok, bf16_res=False, contig=False, grad_ckpt=0,
         pos += Ls
     xall = torch.cat([pre] + qlist, dim=1)
     h = _encode_fast(net, tc, xall, pre_len, qinfo, xkv, bf16_res=bf16_res, contig=contig,
-                     grad_ckpt=grad_ckpt, xa_bf16_ln=xa_bf16_ln, sdpa_dispatch=sdpa_dispatch)
+                     grad_ckpt=grad_ckpt, xa_bf16_ln=xa_bf16_ln, sdpa_dispatch=sdpa_dispatch,
+                     xattn_impl=xattn_impl)
+    return h, pre_len, qinfo
+
+
+def logits_fast(net, tc, x, tok, bf16_res=False, contig=False, grad_ckpt=0,
+                xa_bf16_ln=True, sdpa_dispatch="default", xattn_impl="sdpa"):
+    h, pre_len, qinfo = _forward_h(net, tc, x, tok, bf16_res=bf16_res, contig=contig,
+                                   grad_ckpt=grad_ckpt, xa_bf16_ln=xa_bf16_ln,
+                                   sdpa_dispatch=sdpa_dispatch, xattn_impl=xattn_impl)
     outs = [None] * len(SCALES)
     outs[0] = net.head(net.ln(h[:, 0:1]))
     for (start, Q, P, si) in qinfo:
@@ -197,12 +220,47 @@ def logits_fast(net, tc, x, tok, bf16_res=False, contig=False, grad_ckpt=0,
     return outs
 
 
+def _target_perm(x):
+    return torch.cat([
+        x[:, 0:1],
+        x[:, 1365:5461],
+        x[:, 341:1365],
+        x[:, 85:341],
+        x[:, 21:85],
+        x[:, 5:21],
+        x[:, 1:5],
+    ], dim=1)
+
+
+def _loss_coef(scale_weight, device, dtype=torch.float32):
+    ns = [s * s for s in SCALES]
+    if scale_weight == "token":
+        return torch.full((LSUM,), 1.0 / LSUM, device=device, dtype=dtype)
+    ws = [1.0 if scale_weight == "equal" else (n ** 0.5) for n in ns]
+    W = sum(ws)
+    order = [0, 6, 5, 4, 3, 2, 1]
+    coefs = [torch.full((ns[si],), ws[si] / (W * ns[si]), device=device, dtype=dtype)
+             for si in order]
+    return torch.cat(coefs)
+
+
 def loss_fn_fast(net, tc, x, tok, scale_weight="equal", ce_chunk=0,
                  bf16_res=True, contig=False, grad_ckpt=0, xa_bf16_ln=True,
-                 sdpa_dispatch="default"):
+                 sdpa_dispatch="default", xattn_impl="sdpa", merge_head=True):
+    if merge_head:
+        h, pre_len, _qinfo = _forward_h(net, tc, x, tok, bf16_res=bf16_res, contig=contig,
+                                        grad_ckpt=grad_ckpt, xa_bf16_ln=xa_bf16_ln,
+                                        sdpa_dispatch=sdpa_dispatch, xattn_impl=xattn_impl)
+        B = x.shape[0]
+        hout = torch.cat([h[:, 0:1], h[:, pre_len:]], dim=1)
+        lg = net.head(net.ln(hout))
+        tgt = _target_perm(x)
+        ce = F.cross_entropy(lg.reshape(-1, K), tgt.reshape(-1), reduction="none").view(B, LSUM)
+        coef = _loss_coef(scale_weight, ce.device, torch.float32)[None, :]
+        return (ce.float() * coef).sum(dim=1).mean()
     outs = logits_fast(net, tc, x, tok, bf16_res=bf16_res, contig=contig,
                        grad_ckpt=grad_ckpt, xa_bf16_ln=xa_bf16_ln,
-                       sdpa_dispatch=sdpa_dispatch)
+                       sdpa_dispatch=sdpa_dispatch, xattn_impl=xattn_impl)
     B = x.shape[0]
     per = []
     o = 0
