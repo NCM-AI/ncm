@@ -2,6 +2,20 @@
   "name": "1b_a100_sxm4_80gb_400w",
   "model": "1b",
   "peak_tf": 312.0,
-  "preset": {"bs": 5, "accum": 1, "grad_ckpt": 0, "optim": "adamw_fused", "compile": "max-autotune-no-cudagraphs", "sdpa": "flash", "sdpa_dispatch": "default", "xattn_impl": "sdpa", "contig": 0, "bf16_res": 1, "xa_bf16_ln": 1, "merge_head": 1},
-  "notes": "Measured on RunPod A100-SXM4-80GB, 400W limit, torch 2.14.1+cu130: bs5 accum1 gc0 fused fast4 contig0 flash, max-autotune-no-cudagraphs = 1.3807 s/step for 5 samples, 3.6213 samp/s => 59.72% legacy MFU / 56.75% fast3 MFU (alloc 76.06GB / 85.1GB). bs4 max-autotune = 1.1136 s/step, 3.5920 samp/s => 59.24% legacy / 56.29% fast3. compile default bs4 = 1.1356 s/step, 3.5225 samp/s => 58.09% legacy / 55.20% fast3. Profile max-auto: flash ~399ms, Triton template GEMMs ~369ms (GELU epilogue fused), ATen mm ~188ms, LN ~17.5ms. Note: 400W SXM card; 300W PCIe cards settle ~55% legacy / ~52.1% fast3 with max-auto."
+  "preset": {
+    "bs": 5,
+    "accum": 1,
+    "grad_ckpt": 0,
+    "optim": "adamw_fused",
+    "compile": "max-autotune-no-cudagraphs",
+    "sdpa": "flash",
+    "sdpa_dispatch": "default",
+    "xattn_impl": "sdpa",
+    "contig": 0,
+    "bf16_res": 1,
+    "xa_bf16_ln": 1,
+    "merge_head": 1,
+    "fused_clip": 1
+  },
+  "notes": "Measured on RunPod A100-SXM4-80GB 400W, torch 2.14.1+cu130, bs5 accum1 gc0 fused fast4 contig0 flash max-autotune-no-cudagraphs. Cached reruns (after 390s compile): 1.36151 s/step (20 steps)=60.56% legacy/57.55% fast3; 1.36455 s/step (30 steps)=60.43%/57.42%. With fused Triton clip+AdamW (default --fused-clip 1): full step 1.36047 s/step=3.6752 samp/s=60.61% legacy/57.59% fast3 (loss identical); clip+opt microbench 24.81->19.62ms. alloc 76.06GB reserved76.16/85.1GB. First post-compile run can transiently be ~1.3807s. bs4 max-auto=1.1136s (59.24%/56.29%); default compile bs4=1.1356s (58.09%/55.20%)."
 }

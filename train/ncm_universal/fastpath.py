@@ -100,27 +100,48 @@ def _layer_fast(xall, layer, xa, xkv_i, pre_len, qinfo, contig, bf16, xa_bf16_ln
     hd = d // nh
     n = _ln(layer.norm1, xall, bf16)
     qkv = F.linear(n, layer.self_attn.in_proj_weight, layer.self_attn.in_proj_bias)
-    q, k, v = qkv.chunk(3, -1)
+    q, k, v = qkv.split([d, d, d], dim=-1)
     q = q.view(B, L, nh, hd).transpose(1, 2)
     k = k.view(B, L, nh, hd).transpose(1, 2)
     v = v.view(B, L, nh, hd).transpose(1, 2)
-    qp = q[:, :, :pre_len]
-    kp = k[:, :, :pre_len]
-    vp = v[:, :, :pre_len]
+    # Split/cat autograd graph: avoids many full-size slice_backward zero+scatter ops.
+    q_sizes = [pre_len] + [Q for (_start, Q, _P, _si) in qinfo]
+    q_parts = torch.split(q, q_sizes, dim=2)
+    q_pre = q_parts[0]
+    q_blocks = q_parts[1:]
+    first = qinfo[0] if qinfo else None
+    contiguous_first = bool(first is not None and first[0] == pre_len and first[2] == pre_len)
+    k_for = v_for = None
+    if contiguous_first:
+        rest_sizes = [Q for (_s, Q, _P, _si) in qinfo[1:]]
+        k_hi, *k_rest = torch.split(k, [pre_len + first[1]] + rest_sizes, dim=2)
+        v_hi, *v_rest = torch.split(v, [pre_len + first[1]] + rest_sizes, dim=2)
+        k_pre = k_hi[:, :, :pre_len]
+        v_pre = v_hi[:, :, :pre_len]
+        k_for = [k_hi] + k_rest
+        v_for = [v_hi] + v_rest
+    else:
+        k_pre = k[:, :, :pre_len]
+        v_pre = v[:, :, :pre_len]
+    qp, kp, vp = q_pre, k_pre, v_pre
     if contig:
         qp, kp, vp = qp.contiguous(), kp.contiguous(), vp.contiguous()
     yp = _sdpa_dispatch_call(qp, kp, vp, True, sdpa_dispatch)
     ys = [yp]
-    for (start, Q, P, si) in qinfo:
-        qb = q[:, :, start:start + Q]
+    for j, (start, Q, P, si) in enumerate(qinfo):
+        qb = q_blocks[j]
         if start == P:
-            kkb = k[:, :, :P + Q]
-            vvb = v[:, :, :P + Q]
+            kkb = k_for[j] if k_for is not None else k[:, :, :P + Q]
+            vvb = v_for[j] if v_for is not None else v[:, :, :P + Q]
             if contig:
                 qb, kkb, vvb = qb.contiguous(), kkb.contiguous(), vvb.contiguous()
         else:
-            kkb = torch.cat([k[:, :, :P], k[:, :, start:start + Q]], dim=2)
-            vvb = torch.cat([v[:, :, :P], v[:, :, start:start + Q]], dim=2)
+            kpre_i = k_pre[:, :, :P]
+            vpre_i = v_pre[:, :, :P]
+            kb = k_for[j] if k_for is not None else k[:, :, start:start + Q]
+            vb = v_for[j] if v_for is not None else v[:, :, start:start + Q]
+            kkb = torch.cat([kpre_i, kb], dim=2)
+            vvb = torch.cat([vpre_i, vb], dim=2)
             if contig:
                 qb = qb.contiguous()
         ys.append(_sdpa_dispatch_call(qb, kkb, vvb, False, sdpa_dispatch))

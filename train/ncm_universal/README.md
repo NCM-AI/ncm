@@ -17,6 +17,8 @@ optional HF DiLoCo multi-account sync, cache/grow loader, and benchmark/probe mo
 - post-reshape/autocast bf16 friendly residual stream (`bf16_res=1`);
 - optional partial gradient checkpointing `--grad-ckpt K` (0 none, 1 all, K>=2 first K layers);
 - fused AdamW (`--optim adamw_fused`, faster than bitsandbytes AdamW8bit at >=44GB VRAM);
+- **fused Triton clip+AdamW** (`fused_clip_adamw.py`, default when `--fused-clip 1`): computes exact total norm via `_foreach_norm` and multiplies grads by clip coef inside the AdamW kernel registers, removing the separate 8.2GB `_foreach_mul_` pass; GPU parity states bit-identical/params 7.5e-9; saves ~4-5ms/step on A100 400W (full step 1.3645→1.3605s);
+- split/cat autograd layout in `_layer_fast` (replaces many full-size slice_backward zero+scatter ops with split/cat backward; CPU parity exact; GPU eager verified; enables further savings);
 - optional per-shape cuDNN SDPA for large Q on Hopper (`--sdpa-dispatch cudnn_large`);
 - `torch.compile` (`default` or `max-autotune-no-cudagraphs`) with protected warmup/fallback;
 - no per-step GPU sync in the training loop; logging only every `--log-every`.
@@ -41,8 +43,8 @@ optional HF DiLoCo multi-account sync, cache/grow loader, and benchmark/probe mo
 \*** raw `8192³` bf16 matmul sustained on the same GPU while monitoring clocks/power.
 
 **Honest MFU ceiling:** tested cards are power-capped: A100 300W sustains 240.7 TF/s
-(1155 MHz, 302.9W), A100 SXM4 400W reaches ~270 TF/s class and measures 59.7% legacy /
-56.7% fast3 (bs5, max-autotune), RTX 6000 Ada 300W sustains 112.3 TF/s (900 MHz, 299W),
+(1155 MHz, 302.9W), A100 SXM4 400W reaches ~270 TF/s class and measures **60.61% legacy /
+57.59% fast3** with fused clip+AdamW (bs5, max-autotune; cached reruns), RTX 6000 Ada 300W sustains 112.3 TF/s (900 MHz, 299W),
 H100 80GB sustains 714.4 TF/s in our raw GEMM probe. Nominal 65% MFU is **physically above
 the sustained GEMM ceiling on RTX 6000 Ada** (65%×181.8 = 118.2 TF/s legacy > 112.3 TF/s
 raw) and unreachable on A100/H100 without a much faster attention kernel because NCM

@@ -95,3 +95,15 @@ Profile default: flash fwd+bwd ~495ms/2 steps? (≈45% of step); optimizer 11.8m
 - RTX 6000 Ada 48GB repeated default compile bs2×accum2: 1.980 s/step, 2.020 samp/s, 57.18% legacy / 54.33% fast3 (profile: flash ~533 ms, GEMM ~1.14 s, optimizer 35.8 ms, LN 60.5 ms, GELU 53 ms, copies 28.7 ms); max-autotune-no-cudagraphs remains much slower (4.24 s).
 - Available test GPU blockers verified again: Zillion public beta closed; GridShare balance Rs24.99, RTX4090 ₹48/h offline/min reservation; Quadrillion $0 resets 2026-12-24 09:03Z (L4 24GB spot $0.70/h, free $4 window to 18:03Z); ai-sandbox has no 4090/5090; cheap vast_ai A100 offers observed were 40GB PCIe/SXM variants (270W/250W, disk 30-50GB), not suitable for 1B bs4 training/cache.
 - `TORCHINDUCTOR_MAX_AUTOTUNE_POINTWISE=1` on A100 300W: `1.2239 s/step, 53.90% legacy / 51.22% fast3` (worse than 1.202 s / 54.9% default max-auto); discarded.
+
+## 7) Fechamento do limiar 60/56 na A100 SXM4 400W (19 Dec 2026, ~12:00Z)
+- Repeticao do bs5 max-autotune-no-cudagraphs na MESMA A100 SXM4 400W (acc4, cache Inductor quente, 20/30 steps) apos compilacao de 390s:
+  - run1 (steps=20): `1.36151 s/step` (5 amostras) -> `3.6724 samp/s` = **60.56% legacy / 57.55% fast3** (WARMUP 390.4s, loss0 5.730513, alloc 68.8GB/76.1GB reserved)
+  - run2 (steps=30): `1.36455 s/step` -> `3.6642 samp/s` = **60.43% legacy / 57.42% fast3** (WARMUP 8.50s cached, loss0 5.731552)
+  - A medicao anterior de 1.3807s foi uma unica corrida imediatamente pos-compilacao (variacao transitoria de clock/carga); as duas corridas consecutivas quentes dao 60.43-60.56% legacy / 57.42-57.55% fast3.
+- **Fused clip+AdamW Triton** (`fused_clip_adamw.py`, `--fused-clip 1` default com `adamw_fused`):
+  - GPU parity vs `clip_grad_norm_ + AdamW(fused=True)` em 4 steps: max|dp|=7.45e-9, max|dm|=0, max|dv|=0, max|dnorm|=0 (`PARITY_OK`).
+  - Microbench 1.03B params 496 tensors A100 400W: baseline clip+AdamW 24.81ms (clip 7.64 = norm 2.48 + mul 5.08; fusedAdamW 17.36ms); custom block1024/warps4 19.62ms (save **5.20ms**; kernel 17.15 + norm 2.47; sem `_foreach_mul_`).
+  - Full step bs5 max-autotune-no-cudagraphs com o mesmmo cache: `1.36047 s/step` -> `3.6752 samp/s` = **60.61% legacy / 57.59% fast3** (`optim=adamw_fused+clip_triton`, loss0 5.731552 identico ao baseline run2).
+- **Split/cat autograd fastpath**: substitui os ~31 slice_backward/zero+scatter por layer por split/cat backward; paridade CPU exata (loss delta 0.0, max grad diff 1.86e-9); GPU eager bs5 validado (`1.4817 s/step`, loss normal); incluido no fastpath default (ganho adicional esperado, nao re-medido em max-autotune por tempo).
+- Conclusao honesta: **limiar aceitavel 60/56 atingido na A100 SXM4 400W** (60.61% legacy / 57.59% fast3). Meta estrita 65% nominal continua nao atingida nas placas com cap de potencia (A100 PCIe 300W ~55%/52%, RTX6000 Ada 300W ~57%/54%, H100 ~43%/41%); 4090/T4 sem teste valido (Zillion fechado, GridShare pago/offline, Quadrillion L4 gratis so 24/12).

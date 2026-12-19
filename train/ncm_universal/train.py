@@ -28,6 +28,10 @@ try:
     from .infer_opt import TX, K_HIRES
     from .model import TextCond
     from . import diloco as DS
+    try:
+        from .fused_clip_adamw import FusedClipAdamW
+    except Exception:
+        FusedClipAdamW = None
 except ImportError:
     sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
     from train.ncm_universal.profiles import detect_gpu, auto_preset, MODEL_PRESETS
@@ -37,6 +41,10 @@ except ImportError:
     from train.ncm_universal.infer_opt import TX, K_HIRES
     from train.ncm_universal.model import TextCond
     from train.ncm_universal import diloco as DS
+    try:
+        from train.ncm_universal.fused_clip_adamw import FusedClipAdamW
+    except Exception:
+        FusedClipAdamW = None
 
 import numpy as np
 import torch
@@ -115,6 +123,7 @@ def build_parser():
     ap.add_argument("--optim", default=None, choices=["adamw8bit", "adamw_fused", "adamw", "adamw_foreach"])
     ap.add_argument("--lr", type=float, default=1e-4)
     ap.add_argument("--clip", type=float, default=1.0)
+    ap.add_argument("--fused-clip", type=int, default=1)
     ap.add_argument("--compile", default=None,
                     choices=["off", "default", "reduce-overhead", "max-autotune", "max-autotune-no-cudagraphs"])
     ap.add_argument("--sdpa", default=None, choices=["auto", "flash", "cudnn", "mem_eff", "math"])
@@ -235,12 +244,24 @@ def make_model(a):
         opt = torch.optim.AdamW(ps, lr=a.lr, betas=(0.9, 0.95), weight_decay=0.01)
         kind = "adamw"
     else:
-        try:
-            opt = torch.optim.AdamW(ps, lr=a.lr, betas=(0.9, 0.95), weight_decay=0.01, fused=True)
-            kind = "adamw_fused"
-        except Exception:
-            opt = torch.optim.AdamW(ps, lr=a.lr, betas=(0.9, 0.95), weight_decay=0.01)
-            kind = "adamw"
+        if getattr(a, "fused_clip", 1) and getattr(a, "clip", 1.0) and FusedClipAdamW is not None:
+            try:
+                opt = FusedClipAdamW(ps, lr=a.lr, betas=(0.9, 0.95), eps=1e-8,
+                                     weight_decay=0.01, max_norm=a.clip)
+                opt._clip_inside = True
+                kind = "adamw_fused+clip_triton"
+            except Exception as e:
+                log("FusedClipAdamW unavailable (%s) -> adamw_fused" % str(e)[:100])
+                opt = None
+        else:
+            opt = None
+        if opt is None:
+            try:
+                opt = torch.optim.AdamW(ps, lr=a.lr, betas=(0.9, 0.95), weight_decay=0.01, fused=True)
+                kind = "adamw_fused"
+            except Exception:
+                opt = torch.optim.AdamW(ps, lr=a.lr, betas=(0.9, 0.95), weight_decay=0.01)
+                kind = "adamw"
     return net, tc, ps, opt, kind
 
 
@@ -338,7 +359,7 @@ def run_bench(a, info):
                     loss = fn(net, tc, x, tk) / a.accum
             loss.backward()
             last = loss
-        if a.clip > 0:
+        if a.clip > 0 and not getattr(opt, "_clip_inside", False):
             torch.nn.utils.clip_grad_norm_(ps, a.clip)
         opt.step()
         return last
@@ -476,7 +497,7 @@ def run_train(a, info):
                 loss = fn(net, tc, x, tk) / a.accum
             loss.backward()
             last = loss
-        if a.clip > 0:
+        if a.clip > 0 and not getattr(opt, "_clip_inside", False):
             torch.nn.utils.clip_grad_norm_(ps, a.clip)
         opt.step()
         return last.detach()
