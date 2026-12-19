@@ -39,8 +39,9 @@ sequential autoregressive/diffusion steps.** Open research; measured results; ho
 ## What is in this repo
 
 ```
-training/   training scripts + experiments (exp22 xattn, exp22/26 DiLoCo, DLM, image trainer)
-inference/  sampling/inference paths (sample_cfg2, exp6_sample, infer_small/533, fast*, kg_cpu)
+train/      optimized universal trainer (ncm_universal/) + legacy archive (legacy/)
+inference/  optimized inference: infer533.py + fast_xattn.py + infer_opt.py (400M/533M/1B);
+            infer_small.py + kg_cpu_run.py (small512 CPU); legacy/ = old experiments
 tpu/        TPU/JAX port (ncm_jax, parity, par_train_tpu, exp22_train_xattn_aligned_400m_xla)
 dataset/    aligned dataset builders (exp21i/c/b/g, build_text_tokens/emb, code builders)
 npu/        Qualcomm Snapdragon Hexagon port (ONNX export, AI Hub compile/profile, results)
@@ -50,18 +51,20 @@ docs/       reports (NPU port, TPU port, AMD bench, datasets, DLM, optimization)
 ## Quickstart
 
 ```bash
-# 512px scene-conditioned training (cross-attention, aligned data from HF)
-HF_TOKEN=... python -u training/exp22_train_xattn_aligned.py \
-  --steps 20000 --bs 8 --lr 1e-4 --warm ckpt/hirespar_512_landpure.pt
+# optimized universal trainer (see train/ncm_universal/README.md)
+HF_TOKEN=... python -m train.ncm_universal.train train --model 1b \
+  --data-dir cache --cache-tag general --short-frac 0.5 --text-drop 0.1 \
+  --steps 384691 --resume-local ckpt.pt --save-dir ckpt --out xattn_1b_general.pt
 
-# end-to-end evaluation (top-1 over 7 scenes, 40 samples/class)
-HF_TOKEN=... python -u training/exp23_eval_xattn.py --ckpt <local.pt> --ngen 40
+# optimized 400M/533M/1B inference (see inference/README.md)
+python inference/infer533.py verify
 
-# text DLM
-python training/train_dlm_v3.py ...
+# old research/experiment scripts are archived in train/legacy/ and inference/legacy/
+# (formerly top-level training/ and inference/opt_fast/; see docs/CODE-INDEX.md)
 
-# DiLoCo (multi-worker, HF rendezvous, resumable)
-python training/diloco.py <config> <tokenizer> <data> <out> <rank> <rounds> <local_steps> ...
+# text DLM / old eval / DiLoCo experiments
+python train/legacy/train_dlm_v3.py ...
+python train/legacy/diloco.py <config> <tokenizer> <data> <out> <rank> <rounds> <local_steps> ...
 
 # Qualcomm Snapdragon NPU (AI Hub: compile + profile on real Galaxy S24)
 pip install qai-hub && qai-hub configure --api_token "$QAI_HUB_API_TOKEN"
@@ -74,7 +77,7 @@ python npu/run_batch.py scale2,scale4,scale8,scale16,scale32,textcond,clip
 Measurements, job URLs, parity numbers and failures: `docs/NPU-PORT.md` and `npu/README.md`.
 
 Data/checkpoints: **https://huggingface.co/jyrrj** (`ncm-codes-land-pure`, `ncm-codes-land-text`).
-AMD pod reproduction: `docs/AMD-USAGE.md` (cookies/`amd_session`, `training/cloud/amd_launch.py`, resume).
+AMD pod reproduction: `docs/AMD-USAGE.md` (cookies/`amd_session`, `train/legacy/cloud/amd_launch.py`, resume).
 
 ## Style
 

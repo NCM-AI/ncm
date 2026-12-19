@@ -21,7 +21,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 if HERE not in sys.path:
     sys.path.insert(0, HERE)
 
-from kg_cpu.run import (FastDec, FastGen, decode_ref, fuse_ups, gen_cfg_baseline,  # noqa: E402
+from kg_cpu_run import (FastDec, FastGen, decode_ref, fuse_ups, gen_cfg_baseline,  # noqa: E402
                         gen_plain, load_all, upconv_to_subpixel)
 
 __all__ = ["FastGen", "FastDec", "gen_cfg_baseline", "gen_plain", "decode_ref",

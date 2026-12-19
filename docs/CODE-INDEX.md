@@ -2,6 +2,19 @@
 
 > Curated for reuse. "Working" = used in the current pipeline. Deprecated = kept for history.
 > All paths relative to the repo root. Secrets are never stored here.
+>
+> **Current layout (Dec 2026):**
+> - **Optimized training:** `train/ncm_universal/` (canonical — use this;
+>   `.py` entrypoint `python -m train.ncm_universal.train`). The old `training/`
+>   directory was moved to `train/legacy/` (kept for history only).
+> - **Optimized inference:** `inference/infer533.py` + `inference/fast_xattn.py` +
+>   `inference/infer_opt.py` (400M/533M/1B cross-attention fast path);
+>   `inference/infer_small.py` + `inference/kg_cpu_run.py` (small512 CPU path).
+>   Old inference experiments/prototypes are in `inference/legacy/`.
+> - The tables below use original archive names: `exp/foo.py` now lives in
+>   `train/legacy/foo.py` (old training experiments) or `inference/legacy/exp*_sample.py`
+>   (old samplers); `_opt/` maps to `train/legacy/opt_core/` (training) or
+>   `inference/legacy/opt_fast/` (inference).
 
 ## Data pipeline (aligned text→image dataset)
 | file | status | what it does | run |

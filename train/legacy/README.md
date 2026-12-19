@@ -1,4 +1,8 @@
-# training/
+# train/legacy/ — OLD training/experiment archive (NOT the optimized path)
+
+> The canonical optimized trainer is **`train/ncm_universal/`**. This folder is the former
+> top-level `training/` archive, kept for reproducibility and history only. Paths in the
+> notes below still refer to the old `exp/` / `_opt/` layout.
 
 Training and research-experiment scripts (reorganized from the original `exp/`,
 `train/`, `_opt/` optimizer code and cloud helpers):

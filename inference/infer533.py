@@ -51,7 +51,7 @@ import torch.nn.functional as F
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
-for _p in (HERE, os.path.join(ROOT, "_opt")):
+for _p in (HERE, os.path.join(HERE, "legacy", "opt_fast")):
     if _p not in sys.path:
         sys.path.insert(0, _p)
 
