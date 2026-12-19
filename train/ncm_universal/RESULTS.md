@@ -121,3 +121,22 @@ Profile default: flash fwd+bwd ~495ms/2 steps? (≈45% of step); optimizer 11.8m
   - Old pre-split/fused-clip baseline was 1.980-1.987 s (56.9-57.2% legacy/54.1-54.3% fast3); node/thermal variance ~1%. Still below 60/56; need custom xattn/bf16 shadow weights/GELU epilogue for the remaining ~45-65ms (see research report).
 - H100 FA4 feasibility: requires torch>=2.14 + flash-attn-4 b44 via SDPA registry; realistic attention 180→145-165ms gives ~0.44-0.47s (~45-47% legacy/43-45% fast3), still far from 60/56 (needs 0.347-0.353s). Not worth spending acc7 balance >$2-3; documented as physical ceiling.
 - 4090/free GPU availability rechecked: Zillion closed; GridShare balance Rs24.99 and no 4090/5090 available; Quadrillion $0 until 2026-12-24 09:03Z (L4 24GB spot $0.70/h, token expires18:03Z); no new testable 4090.
+
+
+## 10) RTX 6000 Ada TRITON-GEMM BREAKTHROUGH: strict 65% nominal atingido (~12:35Z)
+- Causa: no RTX 6000 Ada, `compile=default` usava GEMMs ATen (cuBLAS) + GELU standalone; `max-autotune-no-cudagraphs` completo era anomalamente lento (4.24s).
+- Novo modo `--compile triton-gemm`: apenas `torch._inductor.config.max_autotune_gemm=True`, `max_autotune_gemm_backends="TRITON"`, `max_autotune=False`, `torch.compile(mode="default")`; ativa templates Triton com epilogo fundido `triton_tem_fused__to_copy_addmm_gelu_t_view` e `triton_tem_fused_gelu_gelu_backward_mm_view` (GELU fwd+bwd dentro dos GEMMs FFN).
+- Resultados RTX 6000 Ada 48GB 300W (RunPod, torch2.14.1+cu130), bs2 accum2 gc0 fused fast4 contig0 flash, fused clip+AdamW default:
+  - run inicial 20 steps: `1.61568 s/step`, `2.4757 samp/s` = **70.07% legacy / 66.58% fast3**
+  - cached rerun 30 steps: `1.61054 s/step`, `2.4836 samp/s` = **70.29% legacy / 66.79% fast3**
+  - CLI `--compile triton-gemm` (cache quente) 30 steps: `1.60880 s/step`, `2.4863 samp/s` = **70.37% legacy / 66.86% fast3** (loss0 5.61668, alloc43.18GB reserved43.27GB).
+- **Meta estrita 65% nominal atingida na RTX 6000 Ada!** Antes (default compile) 1.9936s =56.8%/54.0%.
+- Profile (3 steps): flash fwd+bwd ~? principal; Triton templates fundidos com GELU fwd/bwd (~`triton_tem_fused_gelu_gelu_backward_mm_view` 170ms/3? etc); logs em `logs/rtxopt_gemm_triton.out`, `logs/rtxopt_gemm_triton_r2.out`, `logs/rtxopt_modetest.out`.
+- `profiles/auto_preset`/`train.py` agora selecionam `triton-gemm` automaticamente para RTX 6000 Ada (`--compile triton-gemm` disponivel no CLI).
+
+
+## 11) A100 300W com --compile triton-gemm (controle, ~12:47Z)
+- Mesmo modo que deu 70.37%/66.86% na RTX 6000 Ada foi testado na A100 80GB PCIe 300W (RunPod, torch2.14.1+cu130, bs4 accum1 gc0 fused fast4 contig0 flash):
+  - `1.23409 s/step` = 3.2413 samp/s = **53.45% legacy / 50.79% fast3** (WARMUP 177.75s, loss0 5.70553, alloc63.73GB).
+  - Mais lento que `max-autotune-no-cudagraphs` na A100 300W (1.198-1.202 s = 54.9-55.1% legacy/52.1-52.4% fast3); portanto A100 mantem max-autotune-no-cudagraphs e o preset de RTX 6000 Ada usa triton-gemm.
+- Conta acc7: A100tg/RTXopt terminados; restam ~$14.8 de $25.

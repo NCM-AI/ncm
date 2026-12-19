@@ -35,7 +35,8 @@ optional HF DiLoCo multi-account sync, cache/grow loader, and benchmark/probe mo
 | A100 80GB PCIe (300W) | 312.0 | bs4 accum1 gc0 fused compile default | 0.813 | 3.25 | **53.6%** | **50.9%** | 240.7 TF/s (77% nom) |
 | A100 80GB PCIe (300W) | 312.0 | + compile max-autotune-no-cudagraphs | 0.832 | 3.33 | **54.9%** | **52.1%** | 240.7 TF/s |
 | A100 80GB PCIe (torch2.16 max-auto) | 312.0 | same with torch 2.16.0+cu132 | 0.835 | 3.34 | **55.1%** | **52.4%** | 240.7 TF/s |
-| RTX 6000 Ada 48GB (300W) | 181.8 | bs2 accum2 gc0 fused-clip+split compile default | 0.499 | 1.994 | **56.4-56.8%** | **53.6-54.0%** | 112.3 TF/s (62% nom) |
+| **RTX 6000 Ada 48GB (300W)** | 181.8 | **bs2 accum2 gc0 fused-clip+split triton-gemm** | 0.622 | 2.486 | **70.29-70.37%** | **66.79-66.86%** | 112.3 TF/s (62% nom) |
+| RTX 6000 Ada 48GB (300W) | 181.8 | default compile (ATen GEMM + standalone GELU) | 0.499 | 1.994 | 56.4-56.8% | 53.6-54.0% | — |
 | RTX A6000 48GB (200W provider cap; Ampere) | 309.7 | bs2 accum2 gc0 fused-clip+split compile default | 0.349 | 1.397 | **23.2%** | **22.0%** | raw 8192^3 GEMM 68.0 TF/s |
 | H100 80GB HBM3 (torch2.8) | 989.4 | bs4 accum1 gc0 fused flash | 1.843 | 7.37 | 38.3% | 36.4% | 714.4 TF/s (72% nom) |
 | H100 80GB HBM3 (torch2.8) | 989.4 | + `--sdpa-dispatch cudnn_large` | 2.083 | 8.33 | **43.3%** | **41.2%** | 714.4 TF/s |
@@ -72,7 +73,8 @@ python -m train.ncm_universal.train bench --model 1b --synthetic 1 \
   --steps 50 --compile default --optim adamw_fused --bs 4 --accum 1 --grad-ckpt 0 --contig 0 --sdpa flash
 # A100 max MFU:  --compile max-autotune-no-cudagraphs --bs 5 (80GB fits ~76GB; compile ~4-7 min; cached)
 # H100:          --sdpa-dispatch cudnn_large
-# RTX 6000 Ada / 4090: use --bs 2 --accum 2 (48GB gc0; 24GB --grad-ckpt 1 --optim adamw8bit)
+# RTX 6000 Ada: --bs 2 --accum 2 --compile triton-gemm (Inductor GEMM-only Triton autotune+fused GELU; 70.3% legacy/66.8% fast3)
+# RTX 4090: use --bs 2 --accum 2 (24GB --grad-ckpt 1 --optim adamw8bit)
 
 # 2) build streaming cache (CPU-friendly; pure requests, first slice ready in seconds)
 HF_TOKEN=... python -m train.ncm_universal.cache_grow --repo jyrrj/ncm-codes-all-text \

@@ -7,7 +7,7 @@
     "accum": 2,
     "grad_ckpt": 0,
     "optim": "adamw_fused",
-    "compile": "default",
+    "compile": "triton-gemm",
     "sdpa": "flash",
     "sdpa_dispatch": "default",
     "contig": 0,
@@ -15,5 +15,5 @@
     "xa_bf16_ln": 1,
     "fused_clip": 1
   },
-  "notes": "RTX 6000 Ada 48GB 300W (torch 2.14.1+cu130), bs2 accum2 gc0 fused fast4 contig0 flash compile default with final split/cat + fused clip+AdamW: 1.99356 s/step (30 steps)=2.0065 samp/s=56.79% legacy/53.96% fast3; cached rerun 2.00572s=56.44%/53.63%. With --fused-clip 0: 2.04438s=55.37%/52.62% (loss identical). Old baseline 1.98-1.987s. max-autotune-no-cudagraphs on Ada remains much slower (4.24s); cuDNN slower; xattn manual/eff slower. Still below 60/56; remaining gap needs custom xattn/shadow weights/GELU epilogue."
+  "notes": "BREAKTHROUGH RTX 6000 Ada 48GB 300W (torch 2.14.1+cu130): bs2 accum2 gc0 fast4 contig0 flash with compile='triton-gemm' (Inductor max_autotune_gemm=True, max_autotune_gemm_backends='TRITON', max_autotune=False) fuses GELU fwd+bwd into Triton GEMM templates. Measured cached rerun 30 steps: 1.61054 s/step = 2.4836 samp/s = **70.29% legacy / 66.79% fast3** (loss0 5.61668, alloc43.18GB reserved43.27GB). First run 20 steps: 1.61568 s = 70.07%/66.58%. Strict 65% nominal achieved on RTX 6000 Ada. By contrast default compile (ATen GEMMs, standalone GELU) was 1.9936s=56.79%/53.96%; full max-autotune-no-cudagraphs was 4.24s (bad). Profile new mode: flash fwd+bwd ~430ms/step, Triton fused GELU/mm templates ~?; see logs/rtxopt_gemm_triton_r2.out."
 }

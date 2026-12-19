@@ -100,6 +100,15 @@ def partial_warm(net, tc, sd):
 def maybe_compile(fn, mode):
     if mode in ("off", "", None, "none"):
         return fn, "eager"
+    if mode == "triton-gemm":
+        try:
+            import torch._inductor.config as ic
+            ic.max_autotune_gemm = True
+            ic.max_autotune_gemm_backends = "TRITON"
+            return torch.compile(fn, mode="default", dynamic=False), "compile:triton-gemm"
+        except Exception as e:
+            log("COMPILE triton-gemm failed -> eager:", str(e)[:160])
+            return fn, "eager"
     try:
         return torch.compile(fn, mode=mode, dynamic=False), "compile:%s" % mode
     except Exception as e:
@@ -125,7 +134,7 @@ def build_parser():
     ap.add_argument("--clip", type=float, default=1.0)
     ap.add_argument("--fused-clip", type=int, default=1)
     ap.add_argument("--compile", default=None,
-                    choices=["off", "default", "reduce-overhead", "max-autotune", "max-autotune-no-cudagraphs"])
+                    choices=["off", "default", "reduce-overhead", "max-autotune", "max-autotune-no-cudagraphs", "triton-gemm"])
     ap.add_argument("--sdpa", default=None, choices=["auto", "flash", "cudnn", "mem_eff", "math"])
     ap.add_argument("--bf16-res", type=int, default=1)
     ap.add_argument("--contig", type=int, default=0)
@@ -200,7 +209,12 @@ def resolve_config(a):
     if a.optim is None:
         a.optim = p.get("optim", "adamw_fused")
     if a.compile is None:
-        a.compile = "max-autotune-no-cudagraphs" if ("A100" in info["name"] and not a.cpu) else "default"
+        if not a.cpu and ("RTX 6000 Ada" in info["name"] or "RTX 6000" in info["name"] and "Ada" in info["name"]):
+            a.compile = "triton-gemm"
+        elif "A100" in info["name"] and not a.cpu:
+            a.compile = "max-autotune-no-cudagraphs"
+        else:
+            a.compile = "default"
     if a.sdpa is None:
         a.sdpa = "flash" if info["flash_sdpa"] else "mem_eff"
     if a.sdpa_dispatch == "auto":
