@@ -27,7 +27,9 @@ optional HF DiLoCo multi-account sync, cache/grow loader, and benchmark/probe mo
 
 | GPU | peak bf16 TF (nominal) | config | step/s | samp/s | legacy MFU* | fast3 MFU** | sustained raw GEMM*** |
 |---|---:|---|---:|---:|---:|---:|---:|
-| **A100 80GB SXM4 (400W)** | 312.0 | **bs5 accum1 gc0 fused max-autotune-no-cudagraphs** | 0.724 | 3.621 | **59.7%** | **56.7%** | ~270 TF/s scaled; 300W card 240.7 |
+| **A100 80GB SXM4 (400W)** | 312.0 | **bs5 accum1 gc0 fused-clip max-autotune-no-cudagraphs (cached)** | 0.735 | 3.675 | **60.61%** | **57.59%** | ~270 TF/s scaled; 300W card 240.7 |
+| A100 80GB SXM4 (400W) | 312.0 | bs5 max-auto baseline cached reruns (2x) | 0.732-0.734 | 3.664-3.672 | **60.43-60.56%** | **57.42-57.55%** | — |
+| A100 80GB SXM4 (400W) | 312.0 | bs5 max-auto single run post-compile | 0.724 | 3.621 | 59.7% | 56.7% | transient clock/cache variance |
 | A100 80GB SXM4 (400W) | 312.0 | bs4 accum1 gc0 fused max-autotune-no-cudagraphs | 0.898 | 3.592 | **59.2%** | **56.3%** | — |
 | A100 80GB SXM4 (400W) | 312.0 | bs4 accum1 gc0 fused compile default | 0.881 | 3.522 | **58.1%** | **55.2%** | — |
 | A100 80GB PCIe (300W) | 312.0 | bs4 accum1 gc0 fused compile default | 0.813 | 3.25 | **53.6%** | **50.9%** | 240.7 TF/s (77% nom) |
