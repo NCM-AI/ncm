@@ -1,0 +1,76 @@
+# Measured evidence — NCM 1B MFU optimization (2026-12-19)
+
+Accounting:
+- Historical/legacy formula: `51.452058728448 TFLOP/sample` (production 7-pass FLOPs).
+- Actual fast3/fast4 formula: `48.891430139904 TFLOP/sample` (prefix processed once, xattn K/V once; ratio 0.9502).
+- `legacy MFU = 51.452 × samp/s / nominal_peak_TF × 100`; `fast3 MFU = 48.891 × samp/s / peak × 100`.
+
+## 1) CPU parity (free)
+```
+$ python train/ncm_universal/tests/test_cpu_parity.py
+FLOPs legacy=51.4521 fast=48.8914 ratio=0.9502
+PROFILES_OK
+CE E6=5.805691 fast3=5.805690 fast4=5.805690 fast4_bc=5.804516
+CPU_PARITY_OK
+```
+- exact fp32 delta ~5e-7; bf16 residual+contig delta 1.175e-3 (expected bf16_res rounding, same as fast3_bc).
+- `fastpath.py` layout/LN optimizations validated against production `exp6_text_xattn.loss_fn`.
+
+## 2) A100 80GB PCIe (300W power limit), torch 2.14.1+cu130
+Default compile, bs4 accum1 gc0 AdamW fused clip1 flash fast4 contig0:
+```
+$ python -m train.ncm_universal.train bench --synthetic 1 --steps 20 --compile default \
+    --optim adamw_fused --bs 4 --accum 1 --grad-ckpt 0 --contig 0 --sdpa flash --peak-tf 312
+WARMUP 31.48s loss 5.7057 alloc 55.4GB reserved 55.4GB
+RESULT {"gpu":"NVIDIA A100 80GB PCIe","peak_tf":312.0,"bs":4,"accum":1,"grad_ckpt":0,
+ "optim":"adamw_fused","compile":"compile:default","sdpa":"flash","contig":0,"bf16_res":1,
+ "steps":20,"sec_per_step":1.2303,"step_per_s":0.8128,"samp_per_s":3.2511,
+ "alloc_gb":63.5933,"reserved_gb":63.6507,"warmup_s":31.48,
+ "mfu_legacy":53.61,"mfu_fast":50.95,"flops_legacy_tflop":51.4521,"flops_fast_tflop":48.8914}
+```
+With `--compile max-autotune-no-cudagraphs` (equivalent bench on same A100):
+```
+WARMUP 267.81s loss 5.7932 alloc 55.4GB reserved 55.4GB
+RESULT bs=4 acc=1 gc=0 comp=max-autotune-no-cudagraphs sdpa=flash optim=adamw_fused clip=1 |
+       1.201s/step 0.833 step/s 3.33 samp/s 18194 tok/s MFU 54.9% |
+       alloc 63.6GB reserved 63.6GB
+```
+Torch 2.16.0+cu132 max-autotune-no-cudagraphs: `1.198s/step, 0.835 step/s, 3.337 samp/s, MFU 55.1% legacy / 52.4% fast3`.
+Baseline before this work (torch 2.4.1 bs2x2 gc1 compile): `0.58 step/s = 2.32 samp/s = 38% legacy`, alloc 15.6 GB but compile reserved 79.3 GB.
+A100 improvements: torch>=2.14 removed 79GB compile spike; bs4 gc0 removed 25-33% recompute; fused AdamW cut clip+opt 70→26ms; fast4 layout/LN/contig cuts eager 1.513→1.431s and compiled 1.249→1.230s; max-autotune ~+2.3%.
+
+Profile (fast4 max-auto, 2 steps): flash fwd+bwd ~436 ms/step, GEMM ~599 ms/step, optimizer 18 ms/step, LN/GELU/copies/etc ~147 ms; total 1.20s.
+Raw GEMM calibration on the same card:
+```
+gemm 8192^3: 4.57 ms 240.7 TF/s
+nvidia-smi: 1155 MHz (max 1410), power 302.88 W / 300 W, throttle 0x4
+```
+Nominal 312 TF is unreachable under the 300W cap (~240.7 TF sustained raw GEMM = 77% nominal).
+
+## 3) RTX 6000 Ada 48GB (vast.ai, $0.548/h, 300W limit), torch 2.14.1+cu130
+Default compile, bs2 accum2 gc0 fused clip1 flash fast4 contig0 (real model memory 43.2GB):
+```
+WARMUP 107.78s loss 5.7129 alloc 35.0GB reserved 35.1GB
+RESULT bs=2 acc=2 gc=0 comp=default sdpa=flash optim=adamw_fused clip=1 |
+       1.987s/step 0.503 step/s 2.01 samp/s 10993 tok/s (peak_tf default 312 printed 33.2%) |
+       alloc 43.2GB reserved 43.4GB
+```
+Corrected with RTX 6000 Ada nominal 181.8 TF dense bf16: `2.01 samp/s × 51.452 / 181.8 = 56.9% legacy`; fast3 `54.1%`.
+Raw GEMM: `112.3 TF/s` (9.79 ms 8192³) at `900 MHz / 299.35 W / 300 W`; nominal 65% would require 118.2 TF/s legacy (> raw sustained GEMM 112.3 TF/s) -> physically unreachable.
+`max-autotune-no-cudagraphs` on this GPU was much worse (`4.241s/step, 0.94 samp/s, 26.7%`); do not use it on Ada.
+cuDNN SDPA is slower than flash on RTX6000 (`s64 flash 10.45ms vs cudnn 12.77ms`).
+
+## 4) H100 80GB HBM3 (RunPod $4.39/h), torch 2.8.0+cu128
+bs4 accum1 gc0 fused clip1 compile default:
+- flash global: `0.543s/step, 1.843 step/s, 7.37 samp/s, legacy 38.3%, fast3 36.4%`, alloc 63.6GB.
+- per-shape cuDNN for Q>=512 (`--sdpa-dispatch cudnn_large`): `0.480s/step, 2.083 step/s, 8.33 samp/s, legacy 43.3%, fast3 41.2%`.
+SDPA microbench (B=4): s64 flash 6.84ms vs cuDNN 4.33ms; s32 flash 1.10ms vs cuDNN 0.67ms; prefix flash 0.58ms best.
+Raw GEMM: `714.4 TF/s` (1.54ms 8192³) at `1455 MHz / 337 W` (72% of nominal 989.4).
+Profile default: flash fwd+bwd ~495ms/2 steps? (≈45% of step); optimizer 11.8ms; LN ~22ms/step.
+
+## 5) Other GPUs / blockers
+- **T4 16GB (Kaggle)**: sm_75, no bf16 tensor cores, no Flash/cuDNN SDPA, 1B bf16 + AdamW8bit base alone ~10.3GB + activations; excluded from bf16 65% target (only fp16 tiny parity).
+- **RTX 4090 24GB**: not re-measured tonight — Zillion tokens return 401; GridShare `POST /instances/` returned 402 `Need Rs48 to cover 1 hr; balance 24.99`; prior Zillion 4090 bench: fast3 bs2x2 gc1 compile default = `1.874 samp/s = 58.4% legacy` (165.2 TF peak).
+- **RTX 6000 Ada provider path**: `shadeform` launch succeeded but workload runner failed (`sh: 5: source: not found`, image shell); `vast_ai` SSH via platform `upload_file` to `/root/.ssh/authorized_keys` worked (used for final test); `lambda_cloud` had wrong image/proxy behavior.
+- **H100 template** `deepseek-r1` image includes vLLM server (killed PID to free 16GB); base torch 2.8.0+cu128 works; no venv needed.
+- Account acc7 (free quota $25) spend for these tests: ~$5.7 total (A100 ~2h, RTX6000 ~35min, H100 ~20min); remaining ~$19 was left.

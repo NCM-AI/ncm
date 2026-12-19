@@ -1,0 +1,7 @@
+{
+  "name": "1b_a100_80gb_pcie",
+  "model": "1b",
+  "peak_tf": 312.0,
+  "preset": {"bs": 4, "accum": 1, "grad_ckpt": 0, "optim": "adamw_fused", "compile": "default", "sdpa": "flash", "sdpa_dispatch": "default", "contig": 0, "bf16_res": 1, "xa_bf16_ln": 1},
+  "notes": "Measured 1.230 s/step, 3.25 samp/s, 53.6% legacy MFU / 50.9% fast3-FLOP MFU (default compile, torch 2.14.1+cu130); with --compile max-autotune-no-cudagraphs: 1.198-1.201 s/step, 3.33 samp/s, 55.0-55.1% legacy / 52.2-52.3% fast3. Raw bf16 GEMM peak on this 300W-card: 240.7 TF/s (77% of nominal) => ~68% of sustained GEMM capability."
+}
