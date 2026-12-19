@@ -55,10 +55,18 @@ def main():
         ce_f3 = float(NF3.loss_fn_fast3(net, tc, x, tk, scale_weight="equal"))
         ce_f4 = float(loss_fn_fast(net, tc, x, tk, scale_weight="equal", bf16_res=False))
         ce_f4bc = float(loss_fn_fast(net, tc, x, tk, scale_weight="equal", bf16_res=True, contig=True))
-        print("CE E6=%.6f fast3=%.6f fast4=%.6f fast4_bc=%.6f" % (ce_e6, ce_f3, ce_f4, ce_f4bc))
+        ce_f4m0 = float(loss_fn_fast(net, tc, x, tk, scale_weight="equal", bf16_res=False, merge_head=False))
+        print("CE E6=%.6f fast3=%.6f fast4=%.6f fast4_bc=%.6f merge0=%.6f" % (
+            ce_e6, ce_f3, ce_f4, ce_f4bc, ce_f4m0))
         assert abs(ce_f4 - ce_e6) < 1e-4
         assert abs(ce_f4 - ce_f3) < 1e-4
+        assert abs(ce_f4m0 - ce_e6) < 1e-4
         assert abs(ce_f4bc - ce_e6) < 3e-3
+        for sw in ("token", "sqrt"):
+            ce_ref = float(E6.loss_fn(net, tc, x, tk, scale_weight=sw))
+            ce_new = float(loss_fn_fast(net, tc, x, tk, scale_weight=sw, bf16_res=False))
+            print("weight=%s E6=%.6f fast4=%.6f" % (sw, ce_ref, ce_new))
+            assert abs(ce_new - ce_ref) < 1e-4
     print("CPU_PARITY_OK")
     return 0
 
